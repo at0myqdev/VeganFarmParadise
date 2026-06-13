@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌱 Vegan Farm Paradise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --panel-bg: rgba(255,252,240,.93);
+    --panel-border:#e6d9bd;
+    --accent:#5a9e3d;
+    --accent-dark:#3f7d2f;
+    --text:#4a3b28;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ width:100%; height:100%; overflow:hidden; font-family:'Nunito',system-ui,sans-serif; color:var(--text); }
+  #app{ position:fixed; inset:0; }
+  canvas{ display:block; }
+
+  .panel{
+    background:var(--panel-bg);
+    border:1px solid var(--panel-border);
+    border-radius:16px;
+    box-shadow:0 4px 18px rgba(60,40,20,.22);
+    backdrop-filter: blur(4px);
+  }
+
+  /* Titel */
+  #title{
+    position:fixed; top:14px; left:14px; padding:10px 18px;
+    font-size:20px; font-weight:800; z-index:10; user-select:none;
+  }
+  #title small{ display:block; font-size:11px; font-weight:400; opacity:.7; }
+
+  /* Werkzeugleiste */
+  #toolbar{
+    position:fixed; left:14px; top:96px; z-index:10;
+    display:flex; flex-direction:column; gap:6px; padding:8px;
+  }
+  .toolBtn{
+    width:46px; height:46px; border:none; border-radius:12px;
+    background:transparent; font-size:21px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:background .15s, transform .1s;
+  }
+  .toolBtn:hover{ background:#f0e6cd; transform:scale(1.08); }
+  .toolBtn.active{ background:var(--accent); box-shadow:inset 0 0 0 2px var(--accent-dark); }
+  .toolSep{ height:1px; background:var(--panel-border); margin:3px 4px; }
+
+  /* Werkzeug-Optionen */
+  #toolOptions{
+    position:fixed; left:76px; top:96px; z-index:10;
+    width:228px; padding:14px; display:none;
+  }
+  #toolOptions h3{ font-size:14px; margin-bottom:10px; }
+  #toolOptions label{ font-size:12px; display:block; margin:8px 0 2px; }
+  #toolOptions input[type=range]{ width:100%; accent-color:var(--accent); }
+  .chipRow{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{
+    border:1px solid var(--panel-border); background:#fff; border-radius:10px;
+    padding:5px 9px; font-size:12px; cursor:pointer; font-family:inherit;
+  }
+  .chip:hover{ background:#f0e6cd; }
+  .chip.active{ background:var(--accent); color:#fff; border-color:var(--accent-dark); }
+  #palette{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-height:46vh; overflow-y:auto; }
+  .palBtn{
+    border:1px solid var(--panel-border); background:#fff; border-radius:12px;
+    padding:7px 2px 5px; cursor:pointer; text-align:center; font-family:inherit;
+  }
+  .palBtn:hover{ background:#f0e6cd; }
+  .palBtn.active{ background:var(--accent); color:#fff; }
+  .palBtn .ic{ font-size:21px; display:block; }
+  .palBtn .nm{ font-size:9.5px; font-weight:700; display:block; margin-top:2px; }
+
+  /* Eigenschaften */
+  #propPanel{
+    position:fixed; right:14px; top:96px; z-index:10;
+    width:215px; padding:14px; display:none;
+  }
+  #propPanel h3{ font-size:14px; margin-bottom:8px; }
+  #propPanel label{ font-size:12px; display:block; margin:8px 0 2px; }
+  #propPanel input[type=range]{ width:100%; accent-color:var(--accent); }
+  .btnRow{ display:flex; gap:6px; margin-top:12px; }
+  .actBtn{
+    flex:1; border:none; border-radius:10px; padding:7px 4px; font-size:12px;
+    font-weight:700; cursor:pointer; font-family:inherit; color:#fff;
+  }
+  .actBtn.dup{ background:var(--accent); }
+  .actBtn.del{ background:#c0392b; }
+  .actBtn:hover{ filter:brightness(1.1); }
+
+  /* Zeitleiste */
+  #timePanel{
+    position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
+    z-index:10; padding:10px 18px; display:flex; align-items:center; gap:14px;
+  }
+  #clock{ font-size:19px; font-weight:800; min-width:64px; text-align:center; }
+  #timePanel input[type=range]{ accent-color:var(--accent); }
+  #timeSlider{ width:200px; }
+  #sunDir{ width:90px; }
+  .spdBtn{
+    border:1px solid var(--panel-border); background:#fff; border-radius:8px;
+    width:34px; height:30px; cursor:pointer; font-size:12px;
+  }
+  .spdBtn.active{ background:var(--accent); color:#fff; }
+  .tpLabel{ font-size:10px; text-align:center; opacity:.75; }
+
+  /* Hinweiszeile */
+  #hintBar{
+    position:fixed; bottom:14px; left:14px; z-index:10;
+    padding:8px 14px; font-size:12px; max-width:330px;
+  }
+
+  /* Hilfe */
+  #helpBtn{
+    position:fixed; top:14px; right:14px; z-index:10;
+    width:42px; height:42px; border-radius:50%; border:1px solid var(--panel-border);
+    background:var(--panel-bg); font-size:20px; font-weight:800; cursor:pointer;
+    box-shadow:0 4px 18px rgba(60,40,20,.22);
+  }
+  #helpModal{
+    position:fixed; inset:0; z-index:30; display:none;
+    background:rgba(40,30,15,.45); align-items:center; justify-content:center;
+  }
+  #helpModal .inner{
+    max-width:560px; max-height:80vh; overflow-y:auto; padding:26px 30px;
+  }
+  #helpModal h2{ margin-bottom:12px; }
+  #helpModal h4{ margin:14px 0 4px; color:var(--accent-dark); }
+  #helpModal p, #helpModal li{ font-size:13.5px; line-height:1.5; }
+  #helpModal ul{ padding-left:20px; }
+  #helpClose{
+    margin-top:18px; border:none; background:var(--accent); color:#fff;
+    border-radius:10px; padding:9px 22px; font-weight:800; cursor:pointer; font-family:inherit;
+  }
+
+  /* Pflanzen-Menü */
+  #cropMenu{
+    position:fixed; z-index:25; padding:10px; display:none; width:182px;
+  }
+  #cropMenu h4{ font-size:12px; margin-bottom:7px; text-align:center; }
+  .cropBtn{
+    display:flex; align-items:center; gap:8px; width:100%;
+    border:none; background:transparent; border-radius:9px;
+    padding:6px 8px; font-size:13px; cursor:pointer; font-family:inherit; font-weight:700;
+  }
+  .cropBtn:hover{ background:#f0e6cd; }
+  .cropBtn .ic{ font-size:17px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="title" class="panel">🌱 Vegan Farm Paradise<small>Dekoriere deine eigene Farm</small></div>
+
+<div id="toolbar" class="panel">
+  <button class="toolBtn" data-mode="select"  title="Auswählen & Bewegen (1)">🖐️</button>
+  <button class="toolBtn" data-mode="place"   title="Objekte platzieren (2)">🏗️</button>
+  <button class="toolBtn" data-mode="bed"     title="Beet ziehen (3)">🥕</button>
+  <div class="toolSep"></div>
+  <button class="toolBtn" data-mode="raise"   title="Gelände anheben (4)">⛰️</button>
+  <button class="toolBtn" data-mode="lower"   title="Gelände absenken (5)">🕳️</button>
+  <button class="toolBtn" data-mode="smooth"  title="Gelände glätten (6)">〰️</button>
+  <button class="toolBtn" data-mode="paint"   title="Boden bemalen (7)">🖌️</button>
+  <div class="toolSep"></div>
+  <button class="toolBtn" id="uploadBtn" title="Eigenes 3D-Modell hochladen (.glb)">📦</button>
+</div>
+
+<div id="toolOptions" class="panel"></div>
+
+<div id="propPanel" class="panel">
+  <h3 id="propName">Objekt</h3>
+  <label>Drehung <span id="rotVal">0°</span></label>
+  <input type="range" id="rotSlider" min="0" max="360" step="1" value="0">
+  <label>Größe <span id="sclVal">1.0×</span></label>
+  <input type="range" id="sclSlider" min="0.2" max="4" step="0.05" value="1">
+  <div class="btnRow">
+    <button class="actBtn dup" id="dupBtn">📄 Kopie</button>
+    <button class="actBtn del" id="delBtn">🗑️ Löschen</button>
+  </div>
+</div>
+
+<div id="timePanel" class="panel">
+  <div id="clock">12:00</div>
+  <div>
+    <input type="range" id="timeSlider" min="0" max="24" step="0.05" value="10">
+    <div class="tpLabel">Uhrzeit</div>
+  </div>
+  <div style="display:flex; gap:4px;">
+    <button class="spdBtn" data-speed="0">⏸</button>
+    <button class="spdBtn active" data-speed="0.05">▶</button>
+    <button class="spdBtn" data-speed="0.25">▶▶</button>
+    <button class="spdBtn" data-speed="1.2">▶▶▶</button>
+  </div>
+  <div>
+    <input type="range" id="sunDir" min="-180" max="180" step="1" value="0">
+    <div class="tpLabel">Sonnenrichtung</div>
+  </div>
+</div>
+
+<div id="hintBar" class="panel">Willkommen! Wähle links ein Werkzeug. ❓ oben rechts zeigt die Anleitung.</div>
+
+<button id="helpBtn" title="Hilfe">?</button>
+<div id="helpModal">
+  <div class="inner panel">
+    <h2>🌱 Vegan Farm Paradise – Anleitung</h2>
+    <h4>🖐️ Auswählen & Bewegen</h4>
+    <ul>
+      <li>Objekt anklicken zum Auswählen, dann ziehen zum Verschieben.</li>
+      <li><b>Q / E</b>: drehen &nbsp;•&nbsp; <b>+ / −</b>: skalieren &nbsp;•&nbsp; <b>Entf</b>: löschen.</li>
+      <li>Rechts erscheint ein Panel mit Reglern für Drehung & Größe.</li>
+      <li>Ein <b>Beet</b> anklicken öffnet das Pflanzen-Menü (Soja, Weizen, Erdbeeren, Mais, Kaffee, Hafer).</li>
+    </ul>
+    <h4>🏗️ Platzieren</h4>
+    <ul>
+      <li>Objekt in der Palette wählen, dann auf die Wiese klicken. Mehrfach klicken platziert mehrere. <b>Esc</b> beendet.</li>
+      <li>Wasserquellen: Teich 🪷 und Brunnen ⛲ findest du in der Palette.</li>
+    </ul>
+    <h4>🥕 Beete</h4>
+    <ul><li>Mit gedrückter Maustaste ein Rechteck über den Boden ziehen. Danach das Beet anklicken und Pflanze wählen.</li></ul>
+    <h4>⛰️ Terraforming & 🖌️ Boden</h4>
+    <ul><li>Mit gedrückter Maustaste über das Gelände streichen: anheben, absenken, glätten oder mit Wegen, Erde, Sand und Feld bemalen.</li></ul>
+    <h4>🕐 Tag & Nacht</h4>
+    <ul><li>Unten die Uhrzeit, Geschwindigkeit und Sonnenrichtung einstellen. Nachts leuchten Laternen, Fenster und Lagerfeuer!</li></ul>
+    <h4>📦 Eigene Modelle</h4>
+    <ul><li>Über 📦 eigene <b>.glb</b>-Dateien hochladen (z.&nbsp;B. von poly.pizza). Sie erscheinen in der Palette und lassen sich wie alles andere platzieren, verschieben, skalieren und löschen.</li></ul>
+    <h4>🎥 Kamera</h4>
+    <ul><li>Linke Maustaste (im Auswahl-Modus): drehen • Rechte Maustaste: verschieben • Mausrad: zoomen.</li></ul>
+    <button id="helpClose">Los geht's! 🌿</button>
+  </div>
+</div>
+
+<div id="cropMenu" class="panel">
+  <h4>Was möchtest du anpflanzen?</h4>
+  <div id="cropList"></div>
+</div>
+
+<input type="file" id="glbInput" accept=".glb" style="display:none" multiple>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+
+/* ============================================================
+   Konstanten & Zustand
+============================================================ */
+const SIZE = 120;            // Kantenlänge der Map
+const SEG  = 120;            // Terrain-Segmente
+const HALF = SIZE / 2;
+const CW   = 1024;           // Boden-Textur (Canvas)
+
+let mode = 'select';
+let activePaletteId = 'baum';
+let paintType = 'weg';
+let brushRadius = 5, brushStrength = 0.45;
+let timeOfDay = 10, timeSpeed = 0.05, azimuthOffset = 0;
+
+let selected = null;         // ausgewählte Objektgruppe
+let dragging = false;        // Objekt wird gezogen
+let brushing = false;        // Terraform-/Mal-Strich aktiv
+let brushPoint = null;
+let bedStart = null;         // Beet-Rechteck-Startpunkt
+let ghost = null;            // Platzierungs-Vorschau
+let needsResnap = false;
+
+const lampLights = [];       // {light, root}
+const fireEntries = [];      // {light, root}
+const flameEntries = [];     // {m, phase, baseY, root}
+const waterEntries = [];     // {m, baseY, phase, root}
+const popAnims = [];         // {node, t0, target}
+const customModels = [];     // hochgeladene GLBs
+
+/* ============================================================
+   Renderer, Szene, Kamera
+============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.55;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfe8f5, 90, 320);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 4000);
+camera.position.set(26, 20, 30);
+
+// Eigener Pointer-Handler MUSS vor den OrbitControls registriert werden,
+// damit stopImmediatePropagation die Kamera bei Objekt-Drags blockieren kann.
+renderer.domElement.addEventListener('pointerdown', onPointerDown);
+renderer.domElement.addEventListener('pointermove', onPointerHover);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.08;   // niemals unter die Map gucken
+controls.minDistance = 6;
+controls.maxDistance = 170;
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+
+window.addEventListener('pointermove', onPointerMove);
+window.addEventListener('pointerup', onPointerUp);
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ============================================================
+   Licht, Himmel, Sterne, Mond
+============================================================ */
+const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -75; sun.shadow.camera.right = 75;
+sun.shadow.camera.top = 75; sun.shadow.camera.bottom = -75;
+sun.shadow.camera.near = 10; sun.shadow.camera.far = 400;
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+
+const moonLight = new THREE.DirectionalLight(0x8fa8d0, 0);
+scene.add(moonLight);
+
+const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x6b8f4e, 0.6);
+scene.add(hemi);
+
+const sky = new Sky();
+sky.scale.setScalar(2000);
+scene.add(sky);
+const skyU = sky.material.uniforms;
+skyU.turbidity.value = 6;
+skyU.rayleigh.value = 1.6;
+skyU.mieCoefficient.value = 0.005;
+skyU.mieDirectionalG.value = 0.8;
+
+// Sterne
+const starGeo = new THREE.BufferGeometry();
+{
+  const pts = [];
+  for (let i = 0; i < 900; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const e = Math.random() * Math.PI * 0.48 + 0.05;
+    const r = 850;
+    pts.push(r * Math.cos(e) * Math.cos(a), r * Math.sin(e), r * Math.cos(e) * Math.sin(a));
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+}
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, transparent: true, opacity: 0, fog: false, sizeAttenuation: false });
+starMat.size = 1.6;
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// Mond
+const moonMat = new THREE.MeshBasicMaterial({ color: 0xf4f1de, fog: false, transparent: true, opacity: 0 });
+const moon = new THREE.Mesh(new THREE.SphereGeometry(18, 16, 12), moonMat);
+scene.add(moon);
+
+/* ============================================================
+   Terrain (Heightmap + bemalbare Canvas-Textur)
+============================================================ */
+const heights = new Float32Array((SEG + 1) * (SEG + 1));
+
+const groundCanvas = document.createElement('canvas');
+groundCanvas.width = groundCanvas.height = CW;
+const gctx = groundCanvas.getContext('2d');
+gctx.fillStyle = '#79b257';
+gctx.fillRect(0, 0, CW, CW);
+for (let i = 0; i < 9000; i++) { // Gras-Sprenkel
+  gctx.fillStyle = ['#71a850', '#82bb5f', '#6da04c', '#8cc46a'][i % 4];
+  gctx.globalAlpha = 0.5;
+  gctx.fillRect(Math.random() * CW, Math.random() * CW, 2 + Math.random() * 3, 2 + Math.random() * 3);
+}
+gctx.globalAlpha = 1;
+const groundTex = new THREE.CanvasTexture(groundCanvas);
+groundTex.colorSpace = THREE.SRGBColorSpace;
+groundTex.anisotropy = 4;
+
+const terrainGeo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+terrainGeo.rotateX(-Math.PI / 2);
+const terrain = new THREE.Mesh(
+  terrainGeo,
+  new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1, metalness: 0 })
+);
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+// Erdsockel, damit die Map-Ränder massiv aussehen (Deckfläche unsichtbar)
+{
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 1 });
+  const hiddenMat = new THREE.MeshBasicMaterial({ visible: false });
+  const skirt = new THREE.Mesh(
+    new THREE.BoxGeometry(SIZE, 6, SIZE),
+    [sideMat, sideMat, hiddenMat, sideMat, sideMat, sideMat]
+  );
+  skirt.position.y = -3;
+  scene.add(skirt);
+}
+
+function heightAt(x, z) {
+  const cs = SIZE / SEG;
+  let fx = THREE.MathUtils.clamp((x + HALF) / cs, 0, SEG - 0.001);
+  let fz = THREE.MathUtils.clamp((z + HALF) / cs, 0, SEG - 0.001);
+  const x0 = Math.floor(fx), z0 = Math.floor(fz);
+  const tx = fx - x0, tz = fz - z0;
+  const h = (ix, iz) => heights[iz * (SEG + 1) + ix];
+  return THREE.MathUtils.lerp(
+    THREE.MathUtils.lerp(h(x0, z0), h(x0 + 1, z0), tx),
+    THREE.MathUtils.lerp(h(x0, z0 + 1), h(x0 + 1, z0 + 1), tx), tz
+  );
+}
+
+function applyHeights() {
+  const pos = terrainGeo.attributes.position;
+  for (let i = 0; i < heights.length; i++) pos.setY(i, heights[i]);
+  pos.needsUpdate = true;
+  terrainGeo.computeVertexNormals();
+}
+
+function terraform(point, kind, dt) {
+  const cs = SIZE / SEG;
+  const cx = (point.x + HALF) / cs, cz = (point.z + HALF) / cs;
+  const r = brushRadius / cs;
+  const x0 = Math.max(2, Math.floor(cx - r)), x1 = Math.min(SEG - 2, Math.ceil(cx + r));
+  const z0 = Math.max(2, Math.floor(cz - r)), z1 = Math.min(SEG - 2, Math.ceil(cz + r));
+  const amount = brushStrength * 5 * dt;
+  for (let iz = z0; iz <= z1; iz++) {
+    for (let ix = x0; ix <= x1; ix++) {
+      const d = Math.hypot(ix - cx, iz - cz);
+      if (d > r) continue;
+      const fall = 0.5 + 0.5 * Math.cos((d / r) * Math.PI);
+      const idx = iz * (SEG + 1) + ix;
+      if (kind === 'raise')      heights[idx] += amount * fall;
+      else if (kind === 'lower') heights[idx] -= amount * fall;
+      else { // glätten
+        const avg = (heights[idx - 1] + heights[idx + 1] +
+                     heights[idx - (SEG + 1)] + heights[idx + (SEG + 1)]) / 4;
+        heights[idx] = THREE.MathUtils.lerp(heights[idx], avg, Math.min(1, amount * 2.5 * fall));
+      }
+      heights[idx] = THREE.MathUtils.clamp(heights[idx], -2.4, 7);
+    }
+  }
+  applyHeights();
+  needsResnap = true;
+}
+
+const PAINTS = {
+  weg:  { name: 'Weg',  icon: '🪨', col: '#c9b08a', specks: ['#b89d77', '#d4bd99'] },
+  erde: { name: 'Erde', icon: '🟤', col: '#8a6442', specks: ['#75543a', '#97714e'] },
+  sand: { name: 'Sand', icon: '🟡', col: '#e3cf96', specks: ['#d6bf82', '#eedaa6'] },
+  feld: { name: 'Feld', icon: '🌾', col: '#6e4f33', specks: ['#5d4129', '#7d5c3d'] },
+  gras: { name: 'Gras', icon: '🟢', col: '#79b257', specks: ['#71a850', '#82bb5f'] },
+};
+
+function paintGround(point) {
+  const p = PAINTS[paintType];
+  const px = (point.x / SIZE + 0.5) * CW;
+  const py = (point.z / SIZE + 0.5) * CW;
+  const pr = (brushRadius / SIZE) * CW;
+  let col = p.col;
+  if (paintType === 'feld') { // Acker-Streifen anhand der Welt-Z-Koordinate
+    const band = Math.abs(Math.floor(point.z / 1.2)) % 2;
+    col = band ? p.col : p.specks[0];
+  }
+  const grad = gctx.createRadialGradient(px, py, 0, px, py, pr);
+  grad.addColorStop(0, col);
+  grad.addColorStop(0.75, col);
+  grad.addColorStop(1, col + '00');
+  gctx.fillStyle = grad;
+  gctx.globalAlpha = 0.85;
+  gctx.beginPath(); gctx.arc(px, py, pr, 0, Math.PI * 2); gctx.fill();
+  gctx.globalAlpha = 0.6;
+  for (let i = 0; i < pr; i++) {
+    const a = Math.random() * Math.PI * 2, d = Math.random() * pr * 0.8;
+    gctx.fillStyle = p.specks[i % p.specks.length];
+    gctx.fillRect(px + Math.cos(a) * d, py + Math.sin(a) * d, 2.5, 2.5);
+  }
+  gctx.globalAlpha = 1;
+  groundTex.needsUpdate = true;
+}
+
+/* ============================================================
+   Material- & Bau-Helfer
+============================================================ */
+function mat(color, opts = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...opts });
+}
+function M(g, m, x = 0, y = 0, z = 0) {
+  const mesh = new THREE.Mesh(g, m);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// Global geteilte Materialien (leuchten nachts gemeinsam)
+const windowGlowMat = mat(0xcfe6f0, { emissive: 0xffc966, emissiveIntensity: 0, roughness: 0.4 });
+const lampGlassMat  = mat(0xfff3c4, { emissive: 0xffcc66, emissiveIntensity: 0.15 });
+const flameMatA = mat(0xff8c2a, { emissive: 0xff6b1a, emissiveIntensity: 2 });
+const flameMatB = mat(0xffd34d, { emissive: 0xffc81e, emissiveIntensity: 2.4 });
+const woodMat   = mat(0x8b5a2b);
+const darkWood  = mat(0x6b4226);
+const stoneMat  = mat(0x9aa0a3);
+const waterMat  = mat(0x3e8ed0, { transparent: true, opacity: 0.82, roughness: 0.25 });
+
+/* ============================================================
+   Objekt-Baukasten (Low-Poly-Prototypen)
+============================================================ */
+function buildHouse() {
+  const g = new THREE.Group();
+  const wall = mat(0xf7eccd);
+  g.add(M(new THREE.BoxGeometry(4.8, 0.4, 4.0), mat(0x9a8f7a), 0, 0.2, 0));     // Sockel
+  g.add(M(new THREE.BoxGeometry(4.6, 2.6, 3.8), wall, 0, 1.7, 0));              // Wände
+  const roofMat = mat(0xb3563f);
+  const slab = new THREE.BoxGeometry(5.4, 0.16, 2.7);
+  const ang = Math.atan2(1.5, 1.9);
+  const r1 = M(slab, roofMat, 0, 3.75, 0.97);  r1.rotation.x = ang;
+  const r2 = M(slab, roofMat, 0, 3.75, -0.97); r2.rotation.x = -ang;
+  g.add(r1, r2);
+  const shape = new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 1.5)]);
+  const gabGeo = new THREE.ShapeGeometry(shape);
+  const gabMat = mat(0xf7eccd, { side: THREE.DoubleSide });
+  const gb1 = M(gabGeo, gabMat, 2.29, 3.0, 0);  gb1.rotation.y = Math.PI / 2;
+  const gb2 = M(gabGeo, gabMat, -2.29, 3.0, 0); gb2.rotation.y = Math.PI / 2;
+  g.add(gb1, gb2);
+  g.add(M(new THREE.BoxGeometry(0.9, 1.5, 0.08), darkWood, 0, 1.15, 1.94));     // Tür
+  const winGeo = new THREE.BoxGeometry(0.75, 0.75, 0.08);
+  g.add(M(winGeo, windowGlowMat, 1.4, 1.9, 1.94));
+  g.add(M(winGeo, windowGlowMat, -1.4, 1.9, 1.94));
+  const w3 = M(winGeo, windowGlowMat, 2.33, 1.9, 0); w3.rotation.y = Math.PI / 2;
+  const w4 = M(winGeo, windowGlowMat, -2.33, 1.9, 0); w4.rotation.y = Math.PI / 2;
+  g.add(w3, w4);
+  g.add(M(new THREE.BoxGeometry(0.5, 1.2, 0.5), mat(0x8d6e63), 1.4, 4.1, -0.6)); // Schornstein
+  return g;
+}
+
+function buildTree() {
+  const g = new THREE.Group();
+  g.add(M(new THREE.CylinderGeometry(0.18, 0.26, 1.6, 8), mat(0x7a5230), 0, 0.8, 0));
+  g.add(M(new THREE.SphereGeometry(1.1, 9, 7), mat(0x4e8f3a), 0, 2.4, 0));
+  g.add(M(new THREE.SphereGeometry(0.8, 8, 6), mat(0x5da244), 0.75, 2.0, 0.2));
+  g.add(M(new THREE.SphereGeometry(0.75, 8, 6), mat(0x477f33), -0.7, 2.15, -0.15));
+  return g;
+}
+
+function buildPine() {
+  const g = new THREE.Group();
+  const green = mat(0x3a6b35);
+  g.add(M(new THREE.CylinderGeometry(0.15, 0.2, 1.0, 7), mat(0x6b4a2c), 0, 0.5, 0));
+  g.add(M(new THREE.ConeGeometry(1.1, 1.6, 8), green, 0, 1.7, 0));
+  g.add(M(new THREE.ConeGeometry(0.85, 1.4, 8), green, 0, 2.55, 0));
+  g.add(M(new THREE.ConeGeometry(0.55, 1.2, 8), green, 0, 3.35, 0));
+  return g;
+}
+
+function buildBush() {
+  const g = new THREE.Group();
+  g.add(M(new THREE.SphereGeometry(0.55, 8, 6), mat(0x4e8f3a), 0, 0.45, 0));
+  g.add(M(new THREE.SphereGeometry(0.4, 7, 5), mat(0x5da244), 0.45, 0.35, 0.15));
+  return g;
+}
+
+function buildFlowers() {
+  const g = new THREE.Group();
+  const cols = [0xe66ba2, 0xf5d442, 0xffffff, 0xb287e0];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    const x = Math.cos(a) * 0.3, z = Math.sin(a) * 0.3;
+    g.add(M(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 5), mat(0x4e8f3a), x, 0.2, z));
+    g.add(M(new THREE.SphereGeometry(0.09, 7, 5), mat(cols[i], { emissive: cols[i], emissiveIntensity: 0.12 }), x, 0.44, z));
+  }
+  return g;
+}
+
+function buildStone() {
+  const g = new THREE.Group();
+  const s1 = M(new THREE.DodecahedronGeometry(0.5), stoneMat, 0, 0.28, 0);
+  s1.scale.set(1, 0.7, 0.9);
+  const s2 = M(new THREE.DodecahedronGeometry(0.28), stoneMat, 0.55, 0.16, 0.2);
+  g.add(s1, s2);
+  return g;
+}
+
+function buildFence() {
+  const g = new THREE.Group();
+  g.add(M(new THREE.BoxGeometry(0.12, 0.95, 0.12), woodMat, -0.9, 0.47, 0));
+  g.add(M(new THREE.BoxGeometry(0.12, 0.95, 0.12), woodMat, 0.9, 0.47, 0));
+  g.add(M(new THREE.BoxGeometry(1.95, 0.1, 0.06), woodMat, 0, 0.42, 0));
+  g.add(M(new THREE.BoxGeometry(1.95, 0.1, 0.06), woodMat, 0, 0.74, 0));
+  return g;
+}
+
+function buildHayBale() {
+  const g = new THREE.Group();
+  const hay = M(new THREE.CylinderGeometry(0.55, 0.55, 0.85, 12), mat(0xd9b24a), 0, 0.55, 0);
+  hay.rotation.z = Math.PI / 2;
+  const band1 = M(new THREE.CylinderGeometry(0.565, 0.565, 0.06, 12), mat(0xb89035), 0.22, 0.55, 0);
+  band1.rotation.z = Math.PI / 2;
+  const band2 = band1.clone(); band2.position.x = -0.22;
+  g.add(hay, band1, band2);
+  return g;
+}
+
+function buildScarecrow() {
+  const g = new THREE.Group();
+  g.add(M(new THREE.CylinderGeometry(0.06, 0.07, 2.4, 7), woodMat, 0, 1.2, 0));
+  const arm = M(new THREE.CylinderGeometry(0.045, 0.045, 1.6, 6), woodMat, 0, 1.9, 0);
+  arm.rotation.z = Math.PI / 2;
+  g.add(arm);
+  g.add(M(new THREE.BoxGeometry(0.7, 0.8, 0.35), mat(0xc0392b), 0, 1.65, 0));
+  g.add(M(new THREE.SphereGeometry(0.26, 9, 7), mat(0xe8c39e), 0, 2.32, 0));
+  g.add(M(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 10), mat(0xb08a3e), 0, 2.5, 0));
+  g.add(M(new THREE.ConeGeometry(0.3, 0.32, 9), mat(0xb08a3e), 0, 2.66, 0));
+  return g;
+}
+
+function buildLantern() {
+  const g = new THREE.Group();
+  const metal = mat(0x3b3b3b, { roughness: 0.6, metalness: 0.4 });
+  g.add(M(new THREE.CylinderGeometry(0.18, 0.24, 0.16, 8), metal, 0, 0.08, 0));
+  g.add(M(new THREE.CylinderGeometry(0.045, 0.045, 2.1, 7), metal, 0, 1.15, 0));
+  g.add(M(new THREE.BoxGeometry(0.28, 0.34, 0.28), lampGlassMat, 0, 2.33, 0));
+  g.add(M(new THREE.ConeGeometry(0.26, 0.22, 4), metal, 0, 2.6, 0));
+  const light = new THREE.PointLight(0xffb66b, 0, 14, 2);
+  light.position.set(0, 2.33, 0);
+  light.userData.lamp = true;
+  g.add(light);
+  return g;
+}
+
+function buildBench() {
+  const g = new THREE.Group();
+  const wood = mat(0x9a6a3f);
+  g.add(M(new THREE.BoxGeometry(0.1, 0.46, 0.55), wood, -0.85, 0.23, 0));
+  g.add(M(new THREE.BoxGeometry(0.1, 0.46, 0.55), wood, 0.85, 0.23, 0));
+  for (const z of [-0.17, 0, 0.17]) g.add(M(new THREE.BoxGeometry(1.9, 0.06, 0.15), wood, 0, 0.48, z));
+  for (const y of [0.74, 0.94]) {
+    const slat = M(new THREE.BoxGeometry(1.9, 0.13, 0.06), wood, 0, y, -0.27);
+    slat.rotation.x = -0.13;
+    g.add(slat);
+  }
+  return g;
+}
+
+function buildCampfire() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    g.add(M(new THREE.DodecahedronGeometry(0.13 + Math.random() * 0.04), stoneMat,
+            Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.55));
+  }
+  for (let i = 0; i < 3; i++) {
+    const log = M(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 7), darkWood, 0, 0.12, 0);
+    log.rotation.z = Math.PI / 2;
+    log.rotation.y = i * 1.05;
+    g.add(log);
+  }
+  const f1 = M(new THREE.ConeGeometry(0.28, 0.7, 8), flameMatA, 0, 0.45, 0);
+  const f2 = M(new THREE.ConeGeometry(0.15, 0.45, 8), flameMatB, 0.03, 0.5, 0.02);
+  f1.castShadow = f2.castShadow = false;
+  f1.userData.flame = true; f2.userData.flame = true;
+  g.add(f1, f2);
+  const light = new THREE.PointLight(0xff8033, 0, 12, 2);
+  light.position.set(0, 0.9, 0);
+  light.userData.fireLight = true;
+  g.add(light);
+  return g;
+}
+
+function buildPond() {
+  const g = new THREE.Group();
+  const mud = M(new THREE.CircleGeometry(1.85, 22), mat(0x4a3b28), 0, 0.02, 0);
+  mud.rotation.x = -Math.PI / 2;
+  mud.castShadow = false;
+  const water = M(new THREE.CircleGeometry(1.62, 22), waterMat, 0, 0.1, 0);
+  water.rotation.x = -Math.PI / 2;
+  water.castShadow = false;
+  water.userData.water = true;
+  g.add(mud, water);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.3;
+    g.add(M(new THREE.DodecahedronGeometry(0.15 + (i % 3) * 0.04), stoneMat,
+            Math.cos(a) * 1.78, 0.1, Math.sin(a) * 1.78));
+  }
+  const lily = M(new THREE.CircleGeometry(0.17, 9), mat(0x3f7d2f), 0.5, 0.13, -0.4);
+  lily.rotation.x = -Math.PI / 2;
+  lily.castShadow = false;
+  const lily2 = lily.clone(); lily2.position.set(-0.6, 0.13, 0.3);
+  g.add(lily, lily2);
+  return g;
+}
+
+function buildWell() {
+  const g = new THREE.Group();
+  const stone = mat(0x8d8d8d);
+  g.add(M(new THREE.CylinderGeometry(0.78, 0.84, 0.7, 12), stone, 0, 0.35, 0));
+  const water = M(new THREE.CircleGeometry(0.62, 14), mat(0x2a5d8f, { transparent: true, opacity: 0.9 }), 0, 0.71, 0);
+  water.rotation.x = -Math.PI / 2;
+  water.castShadow = false;
+  water.userData.water = true;
+  g.add(water);
+  g.add(M(new THREE.BoxGeometry(0.1, 1.3, 0.1), woodMat, -0.72, 1.3, 0));
+  g.add(M(new THREE.BoxGeometry(0.1, 1.3, 0.1), woodMat, 0.72, 1.3, 0));
+  const bar = M(new THREE.CylinderGeometry(0.045, 0.045, 1.5, 7), woodMat, 0, 1.8, 0);
+  bar.rotation.z = Math.PI / 2;
+  g.add(bar);
+  g.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 4), mat(0x4a3b28), 0, 1.55, 0));
+  g.add(M(new THREE.CylinderGeometry(0.13, 0.1, 0.2, 9), darkWood, 0, 1.28, 0));
+  const roofMat2 = mat(0xb3563f);
+  const ra = M(new THREE.BoxGeometry(1.9, 0.08, 0.85), roofMat2, 0, 2.22, 0.34);  ra.rotation.x = 0.62;
+  const rb = M(new THREE.BoxGeometry(1.9, 0.08, 0.85), roofMat2, 0, 2.22, -0.34); rb.rotation.x = -0.62;
+  g.add(ra, rb);
+  return g;
+}
+
+/* Palette der platzierbaren Objekte */
+const PALETTE = [
+  { id: 'haus',         name: 'Bauernhaus',    icon: '🏡', build: buildHouse },
+  { id: 'baum',         name: 'Baum',          icon: '🌳', build: buildTree },
+  { id: 'tanne',        name: 'Tanne',         icon: '🌲', build: buildPine },
+  { id: 'busch',        name: 'Busch',         icon: '🌿', build: buildBush },
+  { id: 'blumen',       name: 'Blumen',        icon: '🌸', build: buildFlowers },
+  { id: 'stein',        name: 'Stein',         icon: '🪨', build: buildStone },
+  { id: 'zaun',         name: 'Zaun',          icon: '🚧', build: buildFence },
+  { id: 'heu',          name: 'Heuballen',     icon: '🌾', build: buildHayBale },
+  { id: 'vogelscheuche',name: 'Vogelscheuche', icon: '🎃', build: buildScarecrow },
+  { id: 'laterne',      name: 'Laterne',       icon: '🏮', build: buildLantern },
+  { id: 'bank',         name: 'Parkbank',      icon: '🪑', build: buildBench },
+  { id: 'feuer',        name: 'Lagerfeuer',    icon: '🔥', build: buildCampfire },
+  { id: 'teich',        name: 'Teich',         icon: '🪷', build: buildPond },
+  { id: 'brunnen',      name: 'Brunnen',       icon: '⛲', build: buildWell },
+];
+const protoCache = {};
+function buildById(id) {
+  const entry = PALETTE.find(p => p.id === id);
+  if (entry) {
+    if (!protoCache[id]) protoCache[id] = entry.build();
+    return protoCache[id].clone(true);
+  }
+  const cm = customModels.find(c => c.id === id);
+  if (cm) return cm.proto.clone(true);
+  return null;
+}
+function nameById(id) {
+  const e = PALETTE.find(p => p.id === id) || customModels.find(c => c.id === id);
+  return e ? e.name : 'Objekt';
+}
+
+/* ============================================================
+   Nutzpflanzen (Beet-Kulturen)
+============================================================ */
+function cropSoja() {
+  const g = new THREE.Group();
+  const green = mat(0x55883b);
+  g.add(M(new THREE.CylinderGeometry(0.02, 0.025, 0.32, 5), mat(0x4a7032), 0, 0.16, 0));
+  g.add(M(new THREE.SphereGeometry(0.11, 6, 5), green, 0, 0.34, 0));
+  g.add(M(new THREE.SphereGeometry(0.09, 6, 5), green, 0.09, 0.26, 0.04));
+  g.add(M(new THREE.SphereGeometry(0.09, 6, 5), green, -0.08, 0.28, -0.05));
+  g.add(M(new THREE.CylinderGeometry(0.025, 0.02, 0.09, 5), mat(0x7da855), 0.07, 0.17, 0.07));
+  g.add(M(new THREE.CylinderGeometry(0.025, 0.02, 0.09, 5), mat(0x7da855), -0.06, 0.15, 0.06));
+  return g;
+}
+function cropWeizen() {
+  const g = new THREE.Group();
+  const stalkM = mat(0xc9a83c), headM = mat(0xd9b24a);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const x = Math.cos(a) * 0.07, z = Math.sin(a) * 0.07;
+    const s = M(new THREE.CylinderGeometry(0.012, 0.014, 0.55, 4), stalkM, x, 0.27, z);
+    s.rotation.set((Math.random() - 0.5) * 0.25, 0, (Math.random() - 0.5) * 0.25);
+    const h = M(new THREE.ConeGeometry(0.04, 0.17, 5), headM, x, 0.6, z);
+    h.rotation.copy(s.rotation);
+    g.add(s, h);
+  }
+  return g;
+}
+function cropErdbeere() {
+  const g = new THREE.Group();
+  const leaf = M(new THREE.SphereGeometry(0.17, 7, 5), mat(0x3f7d2f), 0, 0.11, 0);
+  leaf.scale.y = 0.65;
+  g.add(leaf);
+  const berry = mat(0xd2354a, { roughness: 0.55 });
+  g.add(M(new THREE.SphereGeometry(0.05, 6, 5), berry, 0.15, 0.06, 0.05));
+  g.add(M(new THREE.SphereGeometry(0.045, 6, 5), berry, -0.12, 0.05, 0.1));
+  g.add(M(new THREE.SphereGeometry(0.05, 6, 5), berry, 0.02, 0.06, -0.16));
+  return g;
+}
+function cropMais() {
+  const g = new THREE.Group();
+  g.add(M(new THREE.CylinderGeometry(0.03, 0.045, 0.95, 6), mat(0x4e8f3a), 0, 0.48, 0));
+  const l1 = M(new THREE.ConeGeometry(0.09, 0.45, 5), mat(0x5da244), 0.13, 0.42, 0);
+  l1.rotation.z = -0.85;
+  const l2 = M(new THREE.ConeGeometry(0.09, 0.42, 5), mat(0x477f33), -0.12, 0.55, 0.04);
+  l2.rotation.z = 0.8;
+  g.add(l1, l2);
+  const cob = M(new THREE.SphereGeometry(0.075, 7, 6), mat(0xe8c544, { roughness: 0.6 }), 0.09, 0.62, 0);
+  cob.scale.y = 1.9;
+  g.add(cob);
+  return g;
+}
+function cropKaffee() {
+  const g = new THREE.Group();
+  const bushM = mat(0x2e5d2a, { roughness: 0.7 });
+  g.add(M(new THREE.SphereGeometry(0.22, 7, 6), bushM, 0, 0.24, 0));
+  g.add(M(new THREE.SphereGeometry(0.15, 6, 5), bushM, 0.15, 0.16, 0.1));
+  const berry = mat(0xc0392b, { roughness: 0.5 });
+  g.add(M(new THREE.SphereGeometry(0.035, 5, 4), berry, 0.16, 0.3, 0.08));
+  g.add(M(new THREE.SphereGeometry(0.035, 5, 4), berry, -0.13, 0.26, 0.12));
+  g.add(M(new THREE.SphereGeometry(0.035, 5, 4), berry, 0.05, 0.34, -0.16));
+  g.add(M(new THREE.SphereGeometry(0.035, 5, 4), berry, -0.08, 0.2, -0.15));
+  return g;
+}
+function cropHafer() {
+  const g = new THREE.Group();
+  const stalkM = mat(0xcfc08e), grainM = mat(0xe3d6a4);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.5;
+    const x = Math.cos(a) * 0.06, z = Math.sin(a) * 0.06;
+    const s = M(new THREE.CylinderGeometry(0.011, 0.013, 0.5, 4), stalkM, x, 0.25, z);
+    s.rotation.set((Math.random() - 0.5) * 0.3, 0, (Math.random() - 0.5) * 0.3);
+    g.add(s);
+    for (let k = 0; k < 3; k++) {
+      g.add(M(new THREE.SphereGeometry(0.022, 5, 4), grainM,
+              x + (Math.random() - 0.5) * 0.07, 0.42 + k * 0.05, z + (Math.random() - 0.5) * 0.07));
+    }
+  }
+  return g;
+}
+
+const CROPS = {
+  soja:     { name: 'Soja',       icon: '🫘', build: cropSoja },
+  weizen:   { name: 'Weizen',     icon: '🌾', build: cropWeizen },
+  erdbeere: { name: 'Erdbeeren',  icon: '🍓', build: cropErdbeere },
+  mais:     { name: 'Mais',       icon: '🌽', build: cropMais },
+  kaffee:   { name: 'Kaffee',     icon: '☕', build: cropKaffee },
+  hafer:    { name: 'Hafer',      icon: '🌿', build: cropHafer },
+};
+const cropProto = {};
+function cropClone(key) {
+  if (!cropProto[key]) cropProto[key] = CROPS[key].build();
+  return cropProto[key].clone(true);
+}
+
+/* ============================================================
+   Platzierte Objekte verwalten
+============================================================ */
+const placedRoot = new THREE.Group();
+scene.add(placedRoot);
+
+function addPlaced(group, x, z, opts = {}) {
+  group.userData.placed = true;
+  group.userData.buildId = opts.buildId || null;
+  group.userData.label = opts.label || 'Objekt';
+  group.userData.yOffset = opts.yOffset || 0;
+  group.userData.kind = opts.kind || 'deko';
+  group.position.set(
+    THREE.MathUtils.clamp(x, -HALF + 2, HALF - 2),
+    0,
+    THREE.MathUtils.clamp(z, -HALF + 2, HALF - 2)
+  );
+  group.position.y = heightAt(group.position.x, group.position.z) + group.userData.yOffset;
+  placedRoot.add(group);
+  // Nacht-/Animations-Knoten registrieren
+  group.traverse(n => {
+    if (n.userData.lamp)      lampLights.push({ light: n, root: group });
+    if (n.userData.fireLight) fireEntries.push({ light: n, root: group });
+    if (n.userData.flame)     flameEntries.push({ m: n, phase: Math.random() * 9, root: group });
+    if (n.userData.water)     waterEntries.push({ m: n, baseY: n.position.y, phase: Math.random() * 9, root: group });
+  });
+  if (!opts.noAnim) {
+    popAnims.push({ node: group, t0: performance.now(), target: group.scale.clone() });
+    group.scale.setScalar(0.01);
+  }
+  return group;
+}
+
+function removePlaced(group) {
+  if (selected === group) deselect();
+  placedRoot.remove(group);
+  const drop = arr => {
+    for (let i = arr.length - 1; i >= 0; i--) if (arr[i].root === group) arr.splice(i, 1);
+  };
+  drop(lampLights); drop(fireEntries); drop(flameEntries); drop(waterEntries);
+}
+
+function resnapAll() {
+  for (const g of placedRoot.children) {
+    g.position.y = heightAt(g.position.x, g.position.z) + (g.userData.yOffset || 0);
+  }
+}
+
+function topGroupOf(obj) {
+  let n = obj;
+  while (n && n.parent !== placedRoot) n = n.parent;
+  return n;
+}
+
+/* ============================================================
+   Beete
+============================================================ */
+function createBed(cx, cz, w, d) {
+  const g = new THREE.Group();
+  const bw = Math.max(1.2, w), bd = Math.max(1.2, d);
+  const border = woodMat;
+  const t = 0.14, h = 0.38;
+  g.add(M(new THREE.BoxGeometry(bw, h, t), border, 0, h / 2, -bd / 2 + t / 2));
+  g.add(M(new THREE.BoxGeometry(bw, h, t), border, 0, h / 2, bd / 2 - t / 2));
+  g.add(M(new THREE.BoxGeometry(t, h, bd - 2 * t), border, -bw / 2 + t / 2, h / 2, 0));
+  g.add(M(new THREE.BoxGeometry(t, h, bd - 2 * t), border, bw / 2 - t / 2, h / 2, 0));
+  const soil = M(new THREE.BoxGeometry(bw - 2 * t, 0.3, bd - 2 * t), mat(0x5b4226), 0, 0.17, 0);
+  g.add(soil);
+  const plants = new THREE.Group();
+  plants.position.y = 0.32;
+  g.add(plants);
+  g.userData.bed = { w: bw, d: bd, crop: null, plants };
+  addPlaced(g, cx, cz, { label: 'Beet', kind: 'bed' });
+  return g;
+}
+
+function plantBed(bedGroup, cropKey) {
+  const bed = bedGroup.userData.bed;
+  bed.crop = cropKey;
+  while (bed.plants.children.length) bed.plants.remove(bed.plants.children[0]);
+  if (!cropKey) return;
+  const m = 0.45;
+  let spacing = 0.5;
+  let nx = Math.max(1, Math.floor((bed.w - 2 * m) / spacing) + 1);
+  let nz = Math.max(1, Math.floor((bed.d - 2 * m) / spacing) + 1);
+  while (nx * nz > 320) { // Obergrenze für die Performance
+    spacing *= 1.25;
+    nx = Math.max(1, Math.floor((bed.w - 2 * m) / spacing) + 1);
+    nz = Math.max(1, Math.floor((bed.d - 2 * m) / spacing) + 1);
+  }
+  const ox = (nx - 1) * spacing / 2, oz = (nz - 1) * spacing / 2;
+  for (let iz = 0; iz < nz; iz++) {
+    for (let ix = 0; ix < nx; ix++) {
+      const p = cropClone(cropKey);
+      p.position.set(ix * spacing - ox + (Math.random() - 0.5) * 0.1, 0,
+                     iz * spacing - oz + (Math.random() - 0.5) * 0.1);
+      p.rotation.y = Math.random() * Math.PI * 2;
+      p.scale.setScalar(0.8 + Math.random() * 0.45);
+      bed.plants.add(p);
+    }
+  }
+  bedGroup.userData.label = 'Beet (' + CROPS[cropKey].name + ')';
+  popAnims.push({ node: bed.plants, t0: performance.now(), target: new THREE.Vector3(1, 1, 1) });
+  bed.plants.scale.setScalar(0.01);
+  if (selected === bedGroup) propName.textContent = '🟫 ' + bedGroup.userData.label;
+}
+
+// Beet-Vorschau
+const bedPreview = new THREE.Mesh(
+  new THREE.BoxGeometry(1, 0.4, 1),
+  new THREE.MeshBasicMaterial({ color: 0x8bd45e, transparent: true, opacity: 0.4, depthWrite: false })
+);
+bedPreview.visible = false;
+scene.add(bedPreview);
+
+/* ============================================================
+   Auswahl-Ring & Geister-Vorschau
+============================================================ */
+const selRing = new THREE.Mesh(
+  new THREE.RingGeometry(1, 1.16, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+);
+selRing.rotation.x = -Math.PI / 2;
+selRing.visible = false;
+scene.add(selRing);
+
+function select(group) {
+  selected = group;
+  propPanel.style.display = 'block';
+  propName.textContent = (group.userData.kind === 'bed' ? '🟫 ' : '✨ ') + group.userData.label;
+  rotSlider.value = THREE.MathUtils.radToDeg(group.rotation.y) % 360;
+  rotVal.textContent = Math.round(rotSlider.value) + '°';
+  sclSlider.value = group.scale.x;
+  sclVal.textContent = group.scale.x.toFixed(2) + '×';
+  selRing.visible = true;
+  updateSelRing();
+}
+function deselect() {
+  selected = null;
+  selRing.visible = false;
+  propPanel.style.display = 'none';
+  hideCropMenu();
+}
+function updateSelRing() {
+  if (!selected) return;
+  const box = new THREE.Box3().setFromObject(selected);
+  const size = box.getSize(new THREE.Vector3());
+  const r = Math.max(size.x, size.z) * 0.55 + 0.3;
+  selRing.scale.setScalar(r);
+  selRing.position.set(selected.position.x, selected.position.y + 0.06, selected.position.z);
+}
+
+function makeGhost(id) {
+  clearGhost();
+  const g = buildById(id);
+  if (!g) return;
+  g.traverse(n => {
+    if (n.isMesh) {
+      n.material = n.material.clone();
+      n.material.transparent = true;
+      n.material.opacity = 0.55;
+      n.material.depthWrite = false;
+      n.castShadow = false;
+    }
+  });
+  g.visible = false;
+  ghost = g;
+  scene.add(g);
+}
+function clearGhost() {
+  if (ghost) { scene.remove(ghost); ghost = null; }
+}
+
+/* ============================================================
+   Raycasting & Pointer-Logik
+============================================================ */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+
+function setNDC(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+}
+function pickTerrain(e) {
+  setNDC(e);
+  const hit = raycaster.intersectObject(terrain, false)[0];
+  return hit ? hit.point : null;
+}
+function pickPlaced(e) {
+  setNDC(e);
+  const hit = raycaster.intersectObjects(placedRoot.children, true)[0];
+  return hit ? topGroupOf(hit.object) : null;
+}
+
+let downX = 0, downY = 0;
+
+function onPointerDown(e) {
+  if (e.button !== 0) return;
+  downX = e.clientX; downY = e.clientY;
+  hideCropMenu();
+
+  if (mode === 'select') {
+    const g = pickPlaced(e);
+    if (g) {
+      e.stopImmediatePropagation();   // Kamera nicht drehen
+      select(g);
+      dragging = true;
+      controls.enabled = false;
+    }
+    return; // sonst: OrbitControls dreht die Kamera
+  }
+
+  e.stopImmediatePropagation();
+  const p = pickTerrain(e);
+  if (!p) return;
+
+  if (mode === 'place') {
+    const g = buildById(activePaletteId);
+    if (g) {
+      const yOff = activePaletteId === 'teich' ? -0.04 : 0;
+      addPlaced(g, p.x, p.z, { buildId: activePaletteId, label: nameById(activePaletteId), yOffset: yOff });
+      g.rotation.y = (activePaletteId === 'zaun') ? 0 : Math.random() * Math.PI * 2;
+      if (activePaletteId === 'haus' || activePaletteId === 'bank') g.rotation.y = 0;
+    }
+  } else if (mode === 'bed') {
+    bedStart = p.clone();
+    controls.enabled = false;
+  } else if (mode === 'raise' || mode === 'lower' || mode === 'smooth' || mode === 'paint') {
+    brushing = true;
+    brushPoint = p;
+    controls.enabled = false;
+    if (mode === 'paint') paintGround(p);
+  }
+}
+
+function onPointerHover(e) {
+  // Geist im Platzierungsmodus mitführen
+  if (mode === 'place' && ghost) {
+    const p = pickTerrain(e);
+    if (p) {
+      ghost.visible = true;
+      ghost.position.set(p.x, heightAt(p.x, p.z), p.z);
+    } else ghost.visible = false;
+  }
+}
+
+function onPointerMove(e) {
+  if (dragging && selected) {
+    const p = pickTerrain(e);
+    if (p) {
+      selected.position.x = THREE.MathUtils.clamp(p.x, -HALF + 2, HALF - 2);
+      selected.position.z = THREE.MathUtils.clamp(p.z, -HALF + 2, HALF - 2);
+      selected.position.y = heightAt(selected.position.x, selected.position.z) + (selected.userData.yOffset || 0);
+      updateSelRing();
+    }
+  } else if (brushing) {
+    const p = pickTerrain(e);
+    if (p) {
+      brushPoint = p;
+      if (mode === 'paint') paintGround(p);
+    }
+  } else if (bedStart) {
+    const p = pickTerrain(e);
+    if (p) {
+      const w = Math.abs(p.x - bedStart.x), d = Math.abs(p.z - bedStart.z);
+      bedPreview.visible = true;
+      bedPreview.scale.set(Math.max(0.4, w), 1, Math.max(0.4, d));
+      bedPreview.position.set((p.x + bedStart.x) / 2,
+                              heightAt((p.x + bedStart.x) / 2, (p.z + bedStart.z) / 2) + 0.2,
+                              (p.z + bedStart.z) / 2);
+    }
+  }
+}
+
+function onPointerUp(e) {
+  const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+
+  if (dragging) {
+    dragging = false;
+    controls.enabled = true;
+    // Klick (ohne Ziehen) auf ein Beet → Pflanzen-Menü
+    if (moved < 5 && selected && selected.userData.kind === 'bed') {
+      showCropMenu(selected, e.clientX, e.clientY);
+    }
+    return;
+  }
+  if (brushing) {
+    brushing = false;
+    brushPoint = null;
+    controls.enabled = true;
+    if (needsResnap) { resnapAll(); updateSelRing(); needsResnap = false; }
+    return;
+  }
+  if (bedStart) {
+    const p = pickTerrain(e);
+    if (p) {
+      const w = Math.abs(p.x - bedStart.x), d = Math.abs(p.z - bedStart.z);
+      if (w > 0.8 && d > 0.8) {
+        const bed = createBed((p.x + bedStart.x) / 2, (p.z + bedStart.z) / 2, w, d);
+        setHint('Beet erstellt! Wechsle zu 🖐️ und klicke es an, um etwas anzupflanzen.');
+        select(bed);
+        showCropMenu(bed, e.clientX, e.clientY);
+      }
+    }
+    bedStart = null;
+    bedPreview.visible = false;
+    controls.enabled = true;
+    return;
+  }
+  // Klick ins Leere im Auswahlmodus → abwählen
+  if (mode === 'select' && moved < 5) deselect();
+}
+
+/* ============================================================
+   Tastatur
+============================================================ */
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') {
+    if (mode === 'place') setMode('select');
+    deselect();
+  }
+  if (selected) {
+    if (k === 'delete' || k === 'backspace') removePlaced(selected);
+    if (k === 'q') { selected.rotation.y += Math.PI / 12; syncProps(); }
+    if (k === 'e') { selected.rotation.y -= Math.PI / 12; syncProps(); }
+    if (k === '+') { selected.scale.multiplyScalar(1.1); syncProps(); updateSelRing(); }
+    if (k === '-') { selected.scale.multiplyScalar(1 / 1.1); syncProps(); updateSelRing(); }
+  }
+  const hot = { '1': 'select', '2': 'place', '3': 'bed', '4': 'raise', '5': 'lower', '6': 'smooth', '7': 'paint' };
+  if (hot[k]) setMode(hot[k]);
+});
+
+function syncProps() {
+  if (!selected) return;
+  rotSlider.value = ((THREE.MathUtils.radToDeg(selected.rotation.y) % 360) + 360) % 360;
+  rotVal.textContent = Math.round(rotSlider.value) + '°';
+  sclSlider.value = selected.scale.x;
+  sclVal.textContent = selected.scale.x.toFixed(2) + '×';
+}
+
+/* ============================================================
+   UI: Werkzeuge, Optionen, Panels
+============================================================ */
+const toolOptions = document.getElementById('toolOptions');
+const propPanel = document.getElementById('propPanel');
+const propName = document.getElementById('propName');
+const rotSlider = document.getElementById('rotSlider');
+const rotVal = document.getElementById('rotVal');
+const sclSlider = document.getElementById('sclSlider');
+const sclVal = document.getElementById('sclVal');
+const hintBar = document.getElementById('hintBar');
+
+function setHint(t) { hintBar.textContent = t; }
+
+const HINTS = {
+  select: '🖐️ Klicken: auswählen • Ziehen: verschieben • Q/E: drehen • +/−: Größe • Entf: löschen. Beet anklicken = Pflanzen-Menü.',
+  place:  '🏗️ Objekt in der Palette wählen, dann auf die Wiese klicken. Esc beendet.',
+  bed:    '🥕 Mit gedrückter Maustaste ein Rechteck über den Boden ziehen.',
+  raise:  '⛰️ Mit gedrückter Maustaste das Gelände anheben.',
+  lower:  '🕳️ Mit gedrückter Maustaste das Gelände absenken.',
+  smooth: '〰️ Mit gedrückter Maustaste das Gelände glätten.',
+  paint:  '🖌️ Bodentyp wählen und mit gedrückter Maustaste malen.',
+};
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.toolBtn[data-mode]').forEach(b =>
+    b.classList.toggle('active', b.dataset.mode === m));
+  controls.mouseButtons.LEFT = (m === 'select') ? THREE.MOUSE.ROTATE : -1;
+  clearGhost();
+  bedPreview.visible = false;
+  bedStart = null;
+  setHint(HINTS[m] || '');
+  renderToolOptions();
+  if (m === 'place') makeGhost(activePaletteId);
+}
+
+document.querySelectorAll('.toolBtn[data-mode]').forEach(b =>
+  b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+function renderToolOptions() {
+  if (mode === 'select' || mode === 'bed') {
+    toolOptions.style.display = 'none';
+    return;
+  }
+  toolOptions.style.display = 'block';
+  if (mode === 'place') {
+    let html = '<h3>🏗️ Objekte</h3><div id="palette">';
+    for (const p of PALETTE) {
+      html += `<button class="palBtn${p.id === activePaletteId ? ' active' : ''}" data-pal="${p.id}">
+                 <span class="ic">${p.icon}</span><span class="nm">${p.name}</span></button>`;
+    }
+    for (const c of customModels) {
+      html += `<button class="palBtn${c.id === activePaletteId ? ' active' : ''}" data-pal="${c.id}">
+                 <span class="ic">📦</span><span class="nm">${c.name}</span></button>`;
+    }
+    html += '</div>';
+    toolOptions.innerHTML = html;
+    toolOptions.querySelectorAll('[data-pal]').forEach(b =>
+      b.addEventListener('click', () => {
+        activePaletteId = b.dataset.pal;
+        renderToolOptions();
+        makeGhost(activePaletteId);
+      }));
+  } else if (mode === 'paint') {
+    let html = '<h3>🖌️ Bodenbelag</h3><div class="chipRow">';
+    for (const [k, p] of Object.entries(PAINTS)) {
+      html += `<button class="chip${k === paintType ? ' active' : ''}" data-paint="${k}">${p.icon} ${p.name}</button>`;
+    }
+    html += `</div><label>Pinselgröße <span id="brVal">${brushRadius}</span></label>
+             <input type="range" id="brSize" min="1.5" max="14" step="0.5" value="${brushRadius}">`;
+    toolOptions.innerHTML = html;
+    toolOptions.querySelectorAll('[data-paint]').forEach(b =>
+      b.addEventListener('click', () => { paintType = b.dataset.paint; renderToolOptions(); }));
+    wireBrushSlider();
+  } else {
+    const titles = { raise: '⛰️ Anheben', lower: '🕳️ Absenken', smooth: '〰️ Glätten' };
+    toolOptions.innerHTML = `<h3>${titles[mode]}</h3>
+      <label>Pinselgröße <span id="brVal">${brushRadius}</span></label>
+      <input type="range" id="brSize" min="1.5" max="14" step="0.5" value="${brushRadius}">
+      <label>Stärke <span id="stVal">${brushStrength}</span></label>
+      <input type="range" id="brStr" min="0.1" max="1" step="0.05" value="${brushStrength}">`;
+    wireBrushSlider();
+    const st = document.getElementById('brStr');
+    if (st) st.addEventListener('input', () => {
+      brushStrength = parseFloat(st.value);
+      document.getElementById('stVal').textContent = brushStrength.toFixed(2);
+    });
+  }
+}
+function wireBrushSlider() {
+  const br = document.getElementById('brSize');
+  if (br) br.addEventListener('input', () => {
+    brushRadius = parseFloat(br.value);
+    document.getElementById('brVal').textContent = brushRadius;
+  });
+}
+
+// Eigenschaften-Panel
+rotSlider.addEventListener('input', () => {
+  if (!selected) return;
+  selected.rotation.y = THREE.MathUtils.degToRad(parseFloat(rotSlider.value));
+  rotVal.textContent = Math.round(rotSlider.value) + '°';
+});
+sclSlider.addEventListener('input', () => {
+  if (!selected) return;
+  selected.scale.setScalar(parseFloat(sclSlider.value));
+  sclVal.textContent = parseFloat(sclSlider.value).toFixed(2) + '×';
+  updateSelRing();
+});
+document.getElementById('delBtn').addEventListener('click', () => {
+  if (selected) removePlaced(selected);
+});
+document.getElementById('dupBtn').addEventListener('click', () => {
+  if (!selected) return;
+  const src = selected;
+  let copy;
+  if (src.userData.kind === 'bed') {
+    copy = createBed(src.position.x + src.userData.bed.w + 0.6, src.position.z,
+                     src.userData.bed.w, src.userData.bed.d);
+    if (src.userData.bed.crop) plantBed(copy, src.userData.bed.crop);
+  } else if (src.userData.buildId) {
+    copy = buildById(src.userData.buildId);
+    addPlaced(copy, src.position.x + 2, src.position.z + 1, {
+      buildId: src.userData.buildId, label: src.userData.label, yOffset: src.userData.yOffset,
+    });
+    copy.rotation.copy(src.rotation);
+    copy.scale.copy(src.scale);
+    const a = popAnims.find(x => x.node === copy);
+    if (a) a.target.copy(src.scale);
+  }
+  if (copy) select(copy);
+});
+
+// Pflanzen-Menü
+const cropMenu = document.getElementById('cropMenu');
+const cropList = document.getElementById('cropList');
+let cropMenuBed = null;
+{
+  let html = '';
+  for (const [k, c] of Object.entries(CROPS)) {
+    html += `<button class="cropBtn" data-crop="${k}"><span class="ic">${c.icon}</span>${c.name}</button>`;
+  }
+  html += `<button class="cropBtn" data-crop=""><span class="ic">🧹</span>Abernten / leeren</button>`;
+  cropList.innerHTML = html;
+  cropList.querySelectorAll('[data-crop]').forEach(b =>
+    b.addEventListener('click', () => {
+      if (cropMenuBed) plantBed(cropMenuBed, b.dataset.crop || null);
+      hideCropMenu();
+    }));
+}
+function showCropMenu(bed, x, y) {
+  cropMenuBed = bed;
+  cropMenu.style.display = 'block';
+  cropMenu.style.left = Math.min(x + 10, innerWidth - 200) + 'px';
+  cropMenu.style.top = Math.min(y - 10, innerHeight - 320) + 'px';
+}
+function hideCropMenu() {
+  cropMenu.style.display = 'none';
+  cropMenuBed = null;
+}
+
+// Hilfe
+document.getElementById('helpBtn').addEventListener('click', () =>
+  document.getElementById('helpModal').style.display = 'flex');
+document.getElementById('helpClose').addEventListener('click', () =>
+  document.getElementById('helpModal').style.display = 'none');
+
+// Zeit-Steuerung
+const timeSlider = document.getElementById('timeSlider');
+const clockEl = document.getElementById('clock');
+timeSlider.addEventListener('input', () => { timeOfDay = parseFloat(timeSlider.value); });
+document.getElementById('sunDir').addEventListener('input', e => {
+  azimuthOffset = parseFloat(e.target.value);
+});
+document.querySelectorAll('.spdBtn').forEach(b =>
+  b.addEventListener('click', () => {
+    timeSpeed = parseFloat(b.dataset.speed);
+    document.querySelectorAll('.spdBtn').forEach(x => x.classList.toggle('active', x === b));
+  }));
+
+/* ============================================================
+   GLB-Upload
+============================================================ */
+const glbInput = document.getElementById('glbInput');
+const gltfLoader = new GLTFLoader();
+document.getElementById('uploadBtn').addEventListener('click', () => glbInput.click());
+glbInput.addEventListener('change', async () => {
+  for (const file of glbInput.files) {
+    try {
+      const buf = await file.arrayBuffer();
+      gltfLoader.parse(buf, '', gltf => {
+        const model = gltf.scene;
+        // Normalisieren: max. Kantenlänge 2.5, mittig, auf dem Boden stehend
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const s = 2.5 / Math.max(size.x, size.y, size.z, 0.001);
+        model.scale.setScalar(s);
+        box.setFromObject(model);
+        const center = box.getCenter(new THREE.Vector3());
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= box.min.y;
+        model.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        const proto = new THREE.Group();
+        proto.add(model);
+        const name = file.name.replace(/\.glb$/i, '').slice(0, 14) || 'Modell';
+        const id = 'custom_' + (customModels.length + 1);
+        customModels.push({ id, name, proto });
+        // Direkt platzieren + in die Palette aufnehmen
+        const inst = proto.clone(true);
+        addPlaced(inst, camera.position.x * 0.3, camera.position.z * 0.3, { buildId: id, label: name });
+        activePaletteId = id;
+        setMode('place');
+        setHint(`📦 „${name}" geladen! Klicke auf die Wiese, um weitere zu platzieren.`);
+      }, err => {
+        console.error(err);
+        setHint('⚠️ Diese Datei konnte nicht geladen werden (nur .glb mit eingebetteten Texturen).');
+      });
+    } catch (err) {
+      console.error(err);
+      setHint('⚠️ Fehler beim Lesen der Datei.');
+    }
+  }
+  glbInput.value = '';
+});
+
+/* ============================================================
+   Tag/Nacht-Zyklus
+============================================================ */
+const sunDirVec = new THREE.Vector3();
+const fogDay = new THREE.Color(0xcfe8f5);
+const fogNight = new THREE.Color(0x0a0f1d);
+const fogDusk = new THREE.Color(0xf4a261);
+const fogCol = new THREE.Color();
+
+function updateDayNight(dt, t) {
+  if (timeSpeed > 0) {
+    timeOfDay = (timeOfDay + timeSpeed * dt) % 24;
+    timeSlider.value = timeOfDay;
+  }
+  const hh = Math.floor(timeOfDay), mm = Math.floor((timeOfDay - hh) * 60);
+  clockEl.textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+
+  const s = Math.sin(((timeOfDay - 6) / 12) * Math.PI);  // >0 = Tag
+  const dayF = THREE.MathUtils.clamp(s * 1.5, 0, 1);
+  const nightF = THREE.MathUtils.clamp(-s * 2.2, 0, 1);
+  const duskF = THREE.MathUtils.clamp(1 - Math.abs(s) * 3.5, 0, 1);
+
+  const elev = s * 62;
+  const azim = (timeOfDay / 24) * 360 + azimuthOffset;
+  const phi = THREE.MathUtils.degToRad(90 - elev);
+  const theta = THREE.MathUtils.degToRad(azim);
+  sunDirVec.setFromSphericalCoords(1, phi, theta);
+  skyU.sunPosition.value.copy(sunDirVec);
+
+  sun.position.copy(sunDirVec).multiplyScalar(130);
+  sun.intensity = dayF * 2.6;
+  sun.castShadow = dayF > 0.02;
+  sun.color.setHSL(0.1, 0.5 * duskF + 0.05, 0.95 - duskF * 0.25);
+
+  moonLight.position.copy(sunDirVec).multiplyScalar(-130);
+  moonLight.intensity = nightF * 0.35;
+  moon.position.copy(sunDirVec).multiplyScalar(-700);
+  moonMat.opacity = nightF;
+  starMat.opacity = nightF * 0.9;
+
+  hemi.intensity = 0.13 + dayF * 0.5;
+
+  fogCol.copy(fogNight).lerp(fogDay, dayF).lerp(fogDusk, duskF * 0.45);
+  scene.fog.color.copy(fogCol);
+
+  // Nachts leuchten Fenster, Laternen & Feuer
+  windowGlowMat.emissiveIntensity = nightF * 1.5;
+  lampGlassMat.emissiveIntensity = 0.15 + nightF * 2.2;
+  for (const l of lampLights) l.light.intensity = nightF * 26;
+  for (const f of fireEntries) {
+    f.light.intensity = (3 + nightF * 9) * (0.85 + 0.3 * Math.sin(t * 11 + f.light.id));
+  }
+}
+
+/* ============================================================
+   Render-Schleife
+============================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  const t = clock.elapsedTime;
+
+  // Kamera-Ziel innerhalb der Map halten
+  controls.target.x = THREE.MathUtils.clamp(controls.target.x, -HALF + 8, HALF - 8);
+  controls.target.z = THREE.MathUtils.clamp(controls.target.z, -HALF + 8, HALF - 8);
+  controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 26);
+  controls.update();
+
+  // Terraform-Strich
+  if (brushing && brushPoint && mode !== 'paint') terraform(brushPoint, mode, dt);
+
+  // Wasser- & Feuer-Animation
+  for (const w of waterEntries) {
+    w.m.position.y = w.baseY + Math.sin(t * 1.4 + w.phase) * 0.025;
+    w.m.rotation.z += dt * 0.06;
+  }
+  for (const f of flameEntries) {
+    f.m.scale.y = 1 + 0.3 * Math.sin(t * 13 + f.phase) + 0.1 * Math.sin(t * 29 + f.phase * 2);
+    f.m.rotation.y += dt * 2.5;
+  }
+
+  // Pop-Animationen (Wachsen beim Platzieren/Pflanzen)
+  for (let i = popAnims.length - 1; i >= 0; i--) {
+    const a = popAnims[i];
+    const p = Math.min(1, (performance.now() - a.t0) / 420);
+    const ease = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2); // easeOutBack-artig
+    a.node.scale.copy(a.target).multiplyScalar(Math.max(0.01, ease));
+    if (p >= 1) { a.node.scale.copy(a.target); popAnims.splice(i, 1); }
+  }
+
+  updateDayNight(dt, t);
+  renderer.render(scene, camera);
+}
+
+/* ============================================================
+   Start-Szene: Bauernhaus & gemütliche Grundausstattung
+============================================================ */
+function setupStartScene() {
+  const house = buildById('haus');
+  addPlaced(house, -2, -6, { buildId: 'haus', label: 'Bauernhaus', noAnim: true });
+  house.rotation.y = 0.35;
+
+  const t1 = buildById('baum'); addPlaced(t1, -12, -10, { buildId: 'baum', label: 'Baum', noAnim: true });
+  const t2 = buildById('baum'); addPlaced(t2, 9, -13, { buildId: 'baum', label: 'Baum', noAnim: true });
+  t2.scale.setScalar(1.25);
+  const t3 = buildById('tanne'); addPlaced(t3, 14, -6, { buildId: 'tanne', label: 'Tanne', noAnim: true });
+  const b1 = buildById('busch'); addPlaced(b1, 2.5, -2.5, { buildId: 'busch', label: 'Busch', noAnim: true });
+  const fl = buildById('blumen'); addPlaced(fl, -5.5, -2, { buildId: 'blumen', label: 'Blumen', noAnim: true });
+
+  const lat = buildById('laterne'); addPlaced(lat, 2.5, 0.5, { buildId: 'laterne', label: 'Laterne', noAnim: true });
+  const bank = buildById('bank'); addPlaced(bank, -7.5, 0.5, { buildId: 'bank', label: 'Parkbank', noAnim: true });
+  bank.rotation.y = 0.5;
+  const pond = buildById('teich'); addPlaced(pond, 12, 5, { buildId: 'teich', label: 'Teich', yOffset: -0.04, noAnim: true });
+  const sc = buildById('vogelscheuche'); addPlaced(sc, -13, 7, { buildId: 'vogelscheuche', label: 'Vogelscheuche', noAnim: true });
+
+  const bed = createBed(-8, 7, 5, 3.4);
+  plantBed(bed, 'erdbeere');
+  const bed2 = createBed(-1.5, 7.5, 5, 3.4);
+  plantBed(bed2, 'weizen');
+
+  // Weg vom Haus nach Süden malen
+  const oldR = brushRadius, oldT = paintType;
+  paintType = 'weg'; brushRadius = 1.6;
+  for (let z = -3.2; z < 16; z += 0.8) paintGround(new THREE.Vector3(0.6 + Math.sin(z * 0.4) * 0.5, 0, z));
+  brushRadius = oldR; paintType = oldT;
+}
+
+setupStartScene();
+setMode('select');
+animate();
+</script>
+</body>
+</html>
