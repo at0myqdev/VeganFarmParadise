@@ -122,26 +122,31 @@
 
   /* Hinweiszeile */
   #hintBar{
-    position:fixed; bottom:14px; left:14px; z-index:10;
+    position:fixed; bottom:14px; left:84px; z-index:9;
     padding:8px 14px; font-size:12px; max-width:330px;
   }
 
   /* Kleinere Bildschirme (Tablet / Handy) */
   @media (max-width: 760px){
-    #title{ font-size:16px; padding:8px 12px; }
+    #title{ font-size:16px; padding:8px 12px; max-width:calc(100vw - 70px); }
     #title small{ font-size:10px; }
     #timePanel{ width:208px; bottom:10px; right:10px; }
     #timePanel.collapsed{ width:auto; }
     #toolOptions{ width:200px; left:72px; }
-    #propPanel{ width:188px; }
+    #propPanel{ width:170px; top:auto; bottom:70px; right:10px; }
+    /* Hinweis oben rechts – komplett weg von der Toolbar (links) */
     #hintBar{
-      max-width:none; left:10px; right:226px; bottom:10px;
-      font-size:11px; padding:6px 10px;
+      left:auto; right:10px; bottom:auto; top:14px;
+      max-width:calc(100vw - 90px); font-size:11px; padding:6px 10px;
     }
-    #timePanel.collapsed ~ #hintBar{ right:130px; }
   }
   @media (max-width: 480px){
-    #hintBar{ right:10px; bottom:auto; top:64px; }
+    #title{ max-width:calc(100vw - 20px); }
+    /* Hinweis unten mittig/rechts, klar über dem eingeklappten Zeitpanel und rechts der Toolbar */
+    #hintBar{
+      top:auto; bottom:54px; left:84px; right:10px; max-width:none;
+      text-align:center;
+    }
   }
 
   /* Hilfe */
@@ -166,6 +171,45 @@
     margin-top:18px; border:none; background:var(--accent); color:#fff;
     border-radius:10px; padding:9px 22px; font-weight:800; cursor:pointer; font-family:inherit;
   }
+
+  /* Spielstände-Modal */
+  #saveModal{
+    position:fixed; inset:0; z-index:31; display:none;
+    background:rgba(40,30,15,.45); align-items:center; justify-content:center;
+  }
+  #saveModal .inner{
+    width:min(440px, 92vw); max-height:80vh; overflow-y:auto; padding:24px 26px;
+  }
+  #saveModal h2{ margin-bottom:14px; }
+  .saveNewRow{ display:flex; gap:8px; margin-bottom:16px; }
+  #saveName{
+    flex:1; border:1px solid var(--panel-border); border-radius:10px;
+    padding:9px 12px; font-family:inherit; font-size:13px; color:var(--text);
+  }
+  #saveNewBtn, #saveModalClose{
+    border:none; background:var(--accent); color:#fff; border-radius:10px;
+    padding:9px 16px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;
+  }
+  #saveNewBtn:hover, #saveModalClose:hover{ filter:brightness(1.08); }
+  #saveModalClose{ margin-top:16px; background:#7a8a99; }
+  .slotList{ display:flex; flex-direction:column; gap:8px; }
+  .slotRow{
+    display:flex; align-items:center; gap:10px;
+    border:1px solid var(--panel-border); border-radius:12px; padding:10px 12px;
+    background:#fff;
+  }
+  .slotInfo{ flex:1; min-width:0; }
+  .slotInfo .nm{ font-weight:800; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .slotInfo .meta{ font-size:11px; opacity:.65; }
+  .slotBtn{
+    border:none; border-radius:9px; padding:7px 11px; font-size:12px;
+    font-weight:700; cursor:pointer; font-family:inherit; color:#fff;
+  }
+  .slotBtn.load{ background:var(--accent); }
+  .slotBtn.ovr{ background:#7a8a99; }
+  .slotBtn.del{ background:#c0392b; }
+  .slotBtn:hover{ filter:brightness(1.1); }
+  .slotEmpty{ font-size:13px; opacity:.7; text-align:center; padding:14px 0; }
 
   /* Pflanzen-Menü */
   #cropMenu{
@@ -199,8 +243,8 @@
   <button class="toolBtn" id="uploadBtn" title="Eigenes 3D-Modell hochladen (.glb)">📦</button>
   <div class="toolSep"></div>
   <button class="toolBtn" id="undoBtn" title="Rückgängig (Strg+Z)">↩️</button>
-  <button class="toolBtn" id="saveBtn" title="Speichern">💾</button>
-  <button class="toolBtn" id="resetBtn" title="Alles zurücksetzen">🧹</button>
+  <button class="toolBtn" id="saveBtn" title="Spielstände – speichern & laden">💾</button>
+  <button class="toolBtn" id="resetBtn" title="Auf Start-Farm zurücksetzen">🧹</button>
 </div>
 
 <div id="toolOptions" class="panel"></div>
@@ -277,9 +321,25 @@
     <ul><li>Über 📦 eigene <b>.glb</b>-Dateien hochladen (z.&nbsp;B. von poly.pizza). Sie erscheinen in der Palette; du wählst dann selbst, wo du sie platzierst. Verschieben, skalieren, in der Höhe anpassen und löschen wie alles andere.</li></ul>
     <h4>🎥 Kamera</h4>
     <ul><li><b>W/A/S/D</b> oder <b>Pfeiltasten</b>: Kamera bewegen • Linke Maustaste (Auswahl-Modus): drehen • Rechte Maustaste: verschieben • Mausrad: zoomen.</li></ul>
-    <h4>💾 Speichern</h4>
-    <ul><li>Dein Fortschritt (Objekte, Gelände, Bemalung, eigene Modelle) wird automatisch gespeichert. 💾 speichert sofort, ↩️ macht rückgängig, 🧹 setzt alles zurück.</li></ul>
+    <h4>💾 Speichern & Spielstände</h4>
+    <ul>
+      <li>Dein aktueller Stand wird automatisch gespeichert und beim nächsten Öffnen geladen.</li>
+      <li>Über 💾 kannst du <b>benannte Spielstände</b> anlegen und jederzeit wieder laden, überschreiben oder löschen.</li>
+      <li>↩️ macht den letzten Schritt rückgängig. 🧹 setzt die Farm auf die Start-Ausstattung zurück (gespeicherte Spielstände bleiben erhalten).</li>
+    </ul>
     <button id="helpClose">Los geht's! 🌿</button>
+  </div>
+</div>
+
+<div id="saveModal">
+  <div class="inner panel">
+    <h2>💾 Spielstände</h2>
+    <div class="saveNewRow">
+      <input type="text" id="saveName" placeholder="Name für neuen Spielstand…" maxlength="40">
+      <button id="saveNewBtn">Speichern</button>
+    </div>
+    <div id="slotList" class="slotList"></div>
+    <button id="saveModalClose">Schließen</button>
   </div>
 </div>
 
@@ -1356,6 +1416,7 @@ window.addEventListener('keydown', e => {
   if (PAN_KEYS.has(k)) { heldKeys.add(k); e.preventDefault(); return; }
 
   if (k === 'escape') {
+    if (saveModal.style.display === 'flex') { closeSaveModal(); return; }
     if (mode === 'place') setMode('select');
     deselect();
   }
@@ -1958,23 +2019,24 @@ function restoreSnapshot(snap, withGround) {
       heights.set(snap.heights);
       applyHeights();
     }
-    // Boden-Textur
-    const finish = () => {
-      for (const o of snap.objects) rebuildObject(o);
-      resnapAll();
-      renderToolOptions();
-      suppressSave = false;
-    };
+    // Objekte SOFORT wiederherstellen (kein leerer Zwischenzustand)
+    for (const o of snap.objects) rebuildObject(o);
+    resnapAll();
+    renderToolOptions();
+    // Boden-Textur darf asynchron nachladen – Objekte sind schon da
     if (withGround && snap.ground) {
       const img = new Image();
-      img.onload = () => { gctx.drawImage(img, 0, 0, CW, CW); groundTex.needsUpdate = true; finish(); };
-      img.onerror = finish;
+      const done = () => { suppressSave = false; };
+      img.onload = () => { gctx.drawImage(img, 0, 0, CW, CW); groundTex.needsUpdate = true; done(); };
+      img.onerror = done;
       img.src = snap.ground;
-    } else finish();
+    } else {
+      suppressSave = false;
+    }
   });
 }
 
-// --- Auto-Save (debounced) ---
+// --- Auto-Save (debounced) – laufender Stand, wird beim Start geladen ---
 let saveTimer = null;
 function scheduleSave() {
   if (suppressSave) return;
@@ -1985,7 +2047,6 @@ function saveNow() {
   try {
     const snap = snapshot(true);
     localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
-    flashSaved();
   } catch (e) {
     console.warn('Speichern fehlgeschlagen:', e);
     setHint('⚠️ Speichern nicht möglich (Speicher voll oder im Vorschau-Modus).');
@@ -2001,10 +2062,115 @@ function loadSave() {
     return true;
   } catch (e) { console.warn('Laden fehlgeschlagen:', e); return false; }
 }
-function flashSaved() {
-  const b = document.getElementById('saveBtn');
-  b.textContent = '✅'; setTimeout(() => b.textContent = '💾', 800);
+
+/* ============================================================
+   Benannte Spielstände (Slots)
+============================================================ */
+const SLOTS_KEY = 'veganfarm_slots_v1';
+
+function readSlots() {
+  try {
+    const raw = localStorage.getItem(SLOTS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
 }
+function writeSlots(slots) {
+  try { localStorage.setItem(SLOTS_KEY, JSON.stringify(slots)); return true; }
+  catch (e) {
+    console.warn(e);
+    setHint('⚠️ Spielstand konnte nicht gespeichert werden (Speicher voll?).');
+    return false;
+  }
+}
+function saveToSlot(name, existingId) {
+  const slots = readSlots();
+  const snap = snapshot(true);
+  const now = Date.now();
+  if (existingId) {
+    const s = slots.find(x => x.id === existingId);
+    if (s) { s.data = snap; s.updated = now; s.name = name || s.name; }
+  } else {
+    slots.unshift({ id: 'slot_' + now + '_' + Math.floor(Math.random() * 1e4),
+                    name: name || 'Spielstand', updated: now, data: snap });
+  }
+  if (writeSlots(slots)) {
+    setHint(`💾 Spielstand „${name}" gespeichert.`);
+    renderSlots();
+  }
+}
+function loadSlot(id) {
+  const slots = readSlots();
+  const s = slots.find(x => x.id === id);
+  if (!s) return;
+  restoreSnapshot(s.data, true);
+  scheduleSave();           // wird auch zum laufenden Auto-Stand
+  closeSaveModal();
+  setHint(`📂 Spielstand „${s.name}" geladen.`);
+}
+function deleteSlot(id) {
+  let slots = readSlots();
+  const s = slots.find(x => x.id === id);
+  if (!s) return;
+  if (!confirm(`Spielstand „${s.name}" wirklich löschen?`)) return;
+  slots = slots.filter(x => x.id !== id);
+  writeSlots(slots);
+  renderSlots();
+}
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+const saveModal = document.getElementById('saveModal');
+const slotList = document.getElementById('slotList');
+const saveNameInput = document.getElementById('saveName');
+
+function renderSlots() {
+  const slots = readSlots();
+  if (!slots.length) {
+    slotList.innerHTML = '<div class="slotEmpty">Noch keine Spielstände. Gib oben einen Namen ein und speichere.</div>';
+    return;
+  }
+  slotList.innerHTML = '';
+  for (const s of slots) {
+    const objCount = (s.data && s.data.objects) ? s.data.objects.length : 0;
+    const row = document.createElement('div');
+    row.className = 'slotRow';
+    row.innerHTML = `
+      <div class="slotInfo">
+        <div class="nm"></div>
+        <div class="meta">${fmtDate(s.updated)} · ${objCount} Objekte</div>
+      </div>
+      <button class="slotBtn load">Laden</button>
+      <button class="slotBtn ovr" title="Mit aktuellem Stand überschreiben">Überschr.</button>
+      <button class="slotBtn del">🗑️</button>`;
+    row.querySelector('.nm').textContent = s.name;
+    row.querySelector('.load').addEventListener('click', () => loadSlot(s.id));
+    row.querySelector('.ovr').addEventListener('click', () => saveToSlot(s.name, s.id));
+    row.querySelector('.del').addEventListener('click', () => deleteSlot(s.id));
+    slotList.appendChild(row);
+  }
+}
+function openSaveModal() {
+  saveNameInput.value = '';
+  renderSlots();
+  saveModal.style.display = 'flex';
+  setTimeout(() => saveNameInput.focus(), 50);
+}
+function closeSaveModal() { saveModal.style.display = 'none'; }
+
+document.getElementById('saveNewBtn').addEventListener('click', () => {
+  const name = saveNameInput.value.trim() || 'Spielstand ' + (readSlots().length + 1);
+  saveToSlot(name, null);
+  saveNameInput.value = '';
+});
+saveNameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('saveNewBtn').click();
+});
+document.getElementById('saveModalClose').addEventListener('click', closeSaveModal);
+saveModal.addEventListener('click', e => { if (e.target === saveModal) closeSaveModal(); });
 
 // --- Undo-Stack (Snapshots ohne Boden-Textur, für Tempo) ---
 const undoStack = [];
@@ -2029,13 +2195,36 @@ function undo() {
 
 // --- Buttons ---
 document.getElementById('undoBtn').addEventListener('click', undo);
-document.getElementById('saveBtn').addEventListener('click', saveNow);
+document.getElementById('saveBtn').addEventListener('click', openSaveModal);
 document.getElementById('resetBtn').addEventListener('click', () => {
-  if (!confirm('Wirklich alles zurücksetzen? Der gespeicherte Stand geht verloren.')) return;
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  location.reload();
+  if (!confirm('Die Farm auf die Start-Ausstattung zurücksetzen? Deine benannten Spielstände bleiben erhalten.')) return;
+  pushUndo();
+  resetToStartScene();
+  scheduleSave();
+  setHint('🧹 Farm auf Start-Ausstattung zurückgesetzt.');
 });
 window.addEventListener('beforeunload', () => { try { saveNow(); } catch (e) {} });
+
+// Welt komplett leeren und die Start-Szene neu aufbauen
+function resetToStartScene() {
+  suppressSave = true;
+  clearWorld();
+  // Heightmap zurücksetzen
+  heights.fill(0);
+  applyHeights();
+  // Boden-Textur neu zeichnen
+  gctx.fillStyle = '#79b257';
+  gctx.fillRect(0, 0, CW, CW);
+  for (let i = 0; i < 9000; i++) {
+    gctx.fillStyle = ['#71a850', '#82bb5f', '#6da04c', '#8cc46a'][i % 4];
+    gctx.globalAlpha = 0.5;
+    gctx.fillRect(Math.random() * CW, Math.random() * CW, 2 + Math.random() * 3, 2 + Math.random() * 3);
+  }
+  gctx.globalAlpha = 1;
+  groundTex.needsUpdate = true;
+  setupStartScene();
+  suppressSave = false;
+}
 
 /* ============================================================
    Start-Szene: Bauernhaus & gemütliche Grundausstattung
