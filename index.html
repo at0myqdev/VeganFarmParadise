@@ -89,20 +89,33 @@
   }
   .actBtn.dup{ background:var(--accent); }
   .actBtn.del{ background:#c0392b; }
+  .actBtn.lock{ background:#7a8a99; }
+  .actBtn.lock.on{ background:#d68a2e; }
   .actBtn:hover{ filter:brightness(1.1); }
 
-  /* Zeitleiste */
+  /* Zeitleiste – einklappbar, unten rechts */
   #timePanel{
-    position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
-    z-index:10; padding:10px 18px; display:flex; align-items:center; gap:14px;
+    position:fixed; bottom:14px; right:14px;
+    z-index:18; padding:10px 14px;
+    display:flex; flex-direction:column; gap:10px; width:248px;
   }
-  #clock{ font-size:19px; font-weight:800; min-width:64px; text-align:center; }
-  #timePanel input[type=range]{ accent-color:var(--accent); }
-  #timeSlider{ width:200px; }
-  #sunDir{ width:90px; }
+  #timeHeader{
+    display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none;
+  }
+  #clock{ font-size:19px; font-weight:800; min-width:60px; text-align:center; }
+  #timeHeaderLbl{ font-size:11px; opacity:.7; flex:1; }
+  #timeToggle{
+    border:none; background:transparent; font-size:15px; cursor:pointer;
+    transition:transform .2s; line-height:1;
+  }
+  #timePanel.collapsed #timeBody{ display:none; }
+  #timePanel.collapsed #timeToggle{ transform:rotate(180deg); }
+  #timeBody{ display:flex; flex-direction:column; gap:10px; }
+  #timePanel input[type=range]{ accent-color:var(--accent); width:100%; }
+  .tpRow{ display:flex; gap:4px; justify-content:center; }
   .spdBtn{
     border:1px solid var(--panel-border); background:#fff; border-radius:8px;
-    width:34px; height:30px; cursor:pointer; font-size:12px;
+    width:38px; height:30px; cursor:pointer; font-size:12px;
   }
   .spdBtn.active{ background:var(--accent); color:#fff; }
   .tpLabel{ font-size:10px; text-align:center; opacity:.75; }
@@ -111,6 +124,24 @@
   #hintBar{
     position:fixed; bottom:14px; left:14px; z-index:10;
     padding:8px 14px; font-size:12px; max-width:330px;
+  }
+
+  /* Kleinere Bildschirme (Tablet / Handy) */
+  @media (max-width: 760px){
+    #title{ font-size:16px; padding:8px 12px; }
+    #title small{ font-size:10px; }
+    #timePanel{ width:208px; bottom:10px; right:10px; }
+    #timePanel.collapsed{ width:auto; }
+    #toolOptions{ width:200px; left:72px; }
+    #propPanel{ width:188px; }
+    #hintBar{
+      max-width:none; left:10px; right:226px; bottom:10px;
+      font-size:11px; padding:6px 10px;
+    }
+    #timePanel.collapsed ~ #hintBar{ right:130px; }
+  }
+  @media (max-width: 480px){
+    #hintBar{ right:10px; bottom:auto; top:64px; }
   }
 
   /* Hilfe */
@@ -166,37 +197,53 @@
   <button class="toolBtn" data-mode="paint"   title="Boden bemalen (7)">🖌️</button>
   <div class="toolSep"></div>
   <button class="toolBtn" id="uploadBtn" title="Eigenes 3D-Modell hochladen (.glb)">📦</button>
+  <div class="toolSep"></div>
+  <button class="toolBtn" id="undoBtn" title="Rückgängig (Strg+Z)">↩️</button>
+  <button class="toolBtn" id="saveBtn" title="Speichern">💾</button>
+  <button class="toolBtn" id="resetBtn" title="Alles zurücksetzen">🧹</button>
 </div>
 
 <div id="toolOptions" class="panel"></div>
 
 <div id="propPanel" class="panel">
   <h3 id="propName">Objekt</h3>
-  <label>Drehung <span id="rotVal">0°</span></label>
-  <input type="range" id="rotSlider" min="0" max="360" step="1" value="0">
-  <label>Größe <span id="sclVal">1.0×</span></label>
-  <input type="range" id="sclSlider" min="0.2" max="4" step="0.05" value="1">
+  <div id="propMulti" style="display:none; font-size:12px; margin-bottom:6px;"></div>
+  <div id="propSingle">
+    <label>Drehung <span id="rotVal">0°</span></label>
+    <input type="range" id="rotSlider" min="0" max="360" step="1" value="0">
+    <label>Größe <span id="sclVal">1.0×</span></label>
+    <input type="range" id="sclSlider" min="0.2" max="4" step="0.05" value="1">
+    <label>Höhe <span id="hgtVal">0.00</span></label>
+    <input type="range" id="hgtSlider" min="-2" max="3" step="0.05" value="0">
+  </div>
   <div class="btnRow">
+    <button class="actBtn lock" id="lockBtn">🔓 Sperren</button>
     <button class="actBtn dup" id="dupBtn">📄 Kopie</button>
     <button class="actBtn del" id="delBtn">🗑️ Löschen</button>
   </div>
 </div>
 
 <div id="timePanel" class="panel">
-  <div id="clock">12:00</div>
-  <div>
-    <input type="range" id="timeSlider" min="0" max="24" step="0.05" value="10">
-    <div class="tpLabel">Uhrzeit</div>
+  <div id="timeHeader">
+    <div id="clock">12:00</div>
+    <span id="timeHeaderLbl">Tag &amp; Nacht</span>
+    <button id="timeToggle" title="Ein-/Ausklappen">▾</button>
   </div>
-  <div style="display:flex; gap:4px;">
-    <button class="spdBtn" data-speed="0">⏸</button>
-    <button class="spdBtn active" data-speed="0.05">▶</button>
-    <button class="spdBtn" data-speed="0.25">▶▶</button>
-    <button class="spdBtn" data-speed="1.2">▶▶▶</button>
-  </div>
-  <div>
-    <input type="range" id="sunDir" min="-180" max="180" step="1" value="0">
-    <div class="tpLabel">Sonnenrichtung</div>
+  <div id="timeBody">
+    <div>
+      <input type="range" id="timeSlider" min="0" max="24" step="0.05" value="10">
+      <div class="tpLabel">Uhrzeit</div>
+    </div>
+    <div class="tpRow">
+      <button class="spdBtn" data-speed="0">⏸</button>
+      <button class="spdBtn active" data-speed="0.05">▶</button>
+      <button class="spdBtn" data-speed="0.25">▶▶</button>
+      <button class="spdBtn" data-speed="1.2">▶▶▶</button>
+    </div>
+    <div>
+      <input type="range" id="sunDir" min="-180" max="180" step="1" value="0">
+      <div class="tpLabel">Sonnenrichtung</div>
+    </div>
   </div>
 </div>
 
@@ -209,8 +256,10 @@
     <h4>🖐️ Auswählen & Bewegen</h4>
     <ul>
       <li>Objekt anklicken zum Auswählen, dann ziehen zum Verschieben.</li>
+      <li><b>Shift-Klick</b> (oder Strg-Klick): mehrere Objekte auswählen und gemeinsam verschieben/kopieren.</li>
       <li><b>Q / E</b>: drehen &nbsp;•&nbsp; <b>+ / −</b>: skalieren &nbsp;•&nbsp; <b>Entf</b>: löschen.</li>
-      <li>Rechts erscheint ein Panel mit Reglern für Drehung & Größe.</li>
+      <li><b>Strg+Z</b>: rückgängig &nbsp;•&nbsp; <b>Strg+C / Strg+V</b>: kopieren & einfügen &nbsp;•&nbsp; <b>Strg+A</b>: alles auswählen.</li>
+      <li>Rechts: Regler für Drehung, Größe und <b>Höhe</b> (Objekt tiefer in den Boden oder höher setzen) sowie ein <b>🔒 Sperren</b>-Knopf — gesperrte Objekte lassen sich nicht mehr verschieben oder skalieren.</li>
       <li>Ein <b>Beet</b> anklicken öffnet das Pflanzen-Menü (Soja, Weizen, Erdbeeren, Mais, Kaffee, Hafer).</li>
     </ul>
     <h4>🏗️ Platzieren</h4>
@@ -225,9 +274,11 @@
     <h4>🕐 Tag & Nacht</h4>
     <ul><li>Unten die Uhrzeit, Geschwindigkeit und Sonnenrichtung einstellen. Nachts leuchten Laternen, Fenster und Lagerfeuer!</li></ul>
     <h4>📦 Eigene Modelle</h4>
-    <ul><li>Über 📦 eigene <b>.glb</b>-Dateien hochladen (z.&nbsp;B. von poly.pizza). Sie erscheinen in der Palette und lassen sich wie alles andere platzieren, verschieben, skalieren und löschen.</li></ul>
+    <ul><li>Über 📦 eigene <b>.glb</b>-Dateien hochladen (z.&nbsp;B. von poly.pizza). Sie erscheinen in der Palette; du wählst dann selbst, wo du sie platzierst. Verschieben, skalieren, in der Höhe anpassen und löschen wie alles andere.</li></ul>
     <h4>🎥 Kamera</h4>
-    <ul><li>Linke Maustaste (im Auswahl-Modus): drehen • Rechte Maustaste: verschieben • Mausrad: zoomen.</li></ul>
+    <ul><li><b>W/A/S/D</b> oder <b>Pfeiltasten</b>: Kamera bewegen • Linke Maustaste (Auswahl-Modus): drehen • Rechte Maustaste: verschieben • Mausrad: zoomen.</li></ul>
+    <h4>💾 Speichern</h4>
+    <ul><li>Dein Fortschritt (Objekte, Gelände, Bemalung, eigene Modelle) wird automatisch gespeichert. 💾 speichert sofort, ↩️ macht rückgängig, 🧹 setzt alles zurück.</li></ul>
     <button id="helpClose">Los geht's! 🌿</button>
   </div>
 </div>
@@ -268,13 +319,17 @@ let paintType = 'weg';
 let brushRadius = 5, brushStrength = 0.45;
 let timeOfDay = 10, timeSpeed = 0.05, azimuthOffset = 0;
 
-let selected = null;         // ausgewählte Objektgruppe
+let selected = null;         // primär ausgewählte Objektgruppe
+const selection = new Set();  // Mehrfachauswahl (enthält selected)
 let dragging = false;        // Objekt wird gezogen
+let dragOffsets = null;      // Offsets der Mehrfachauswahl beim Ziehen
 let brushing = false;        // Terraform-/Mal-Strich aktiv
 let brushPoint = null;
 let bedStart = null;         // Beet-Rechteck-Startpunkt
 let ghost = null;            // Platzierungs-Vorschau
 let needsResnap = false;
+let clipboard = [];          // kopierte Objekt-Beschreibungen
+let suppressSave = false;    // verhindert Auto-Save während Bulk-Load
 
 const lampLights = [];       // {light, root}
 const fireEntries = [];      // {light, root}
@@ -863,18 +918,25 @@ function cropClone(key) {
 const placedRoot = new THREE.Group();
 scene.add(placedRoot);
 
+function placedY(group) {
+  return heightAt(group.position.x, group.position.z)
+       + (group.userData.yOffset || 0) + (group.userData.heightOffset || 0);
+}
+
 function addPlaced(group, x, z, opts = {}) {
   group.userData.placed = true;
   group.userData.buildId = opts.buildId || null;
   group.userData.label = opts.label || 'Objekt';
   group.userData.yOffset = opts.yOffset || 0;
+  group.userData.heightOffset = opts.heightOffset || 0;
+  group.userData.locked = opts.locked || false;
   group.userData.kind = opts.kind || 'deko';
   group.position.set(
     THREE.MathUtils.clamp(x, -HALF + 2, HALF - 2),
     0,
     THREE.MathUtils.clamp(z, -HALF + 2, HALF - 2)
   );
-  group.position.y = heightAt(group.position.x, group.position.z) + group.userData.yOffset;
+  group.position.y = placedY(group);
   placedRoot.add(group);
   // Nacht-/Animations-Knoten registrieren
   group.traverse(n => {
@@ -891,17 +953,19 @@ function addPlaced(group, x, z, opts = {}) {
 }
 
 function removePlaced(group) {
-  if (selected === group) deselect();
+  selection.delete(group);
+  if (selected === group) selected = selection.size ? [...selection][selection.size - 1] : null;
   placedRoot.remove(group);
   const drop = arr => {
     for (let i = arr.length - 1; i >= 0; i--) if (arr[i].root === group) arr.splice(i, 1);
   };
   drop(lampLights); drop(fireEntries); drop(flameEntries); drop(waterEntries);
+  refreshSelectionUI();
 }
 
 function resnapAll() {
   for (const g of placedRoot.children) {
-    g.position.y = heightAt(g.position.x, g.position.z) + (g.userData.yOffset || 0);
+    g.position.y = placedY(g);
   }
 }
 
@@ -973,40 +1037,112 @@ bedPreview.visible = false;
 scene.add(bedPreview);
 
 /* ============================================================
-   Auswahl-Ring & Geister-Vorschau
+   Auswahl-Ringe (Mehrfachauswahl) & Geister-Vorschau
 ============================================================ */
-const selRing = new THREE.Mesh(
-  new THREE.RingGeometry(1, 1.16, 32),
-  new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
-);
-selRing.rotation.x = -Math.PI / 2;
-selRing.visible = false;
-scene.add(selRing);
-
-function select(group) {
-  selected = group;
-  propPanel.style.display = 'block';
-  propName.textContent = (group.userData.kind === 'bed' ? '🟫 ' : '✨ ') + group.userData.label;
-  rotSlider.value = THREE.MathUtils.radToDeg(group.rotation.y) % 360;
-  rotVal.textContent = Math.round(rotSlider.value) + '°';
-  sclSlider.value = group.scale.x;
-  sclVal.textContent = group.scale.x.toFixed(2) + '×';
-  selRing.visible = true;
-  updateSelRing();
+const ringGeo = new THREE.RingGeometry(1, 1.16, 32);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+const lockRingMat = new THREE.MeshBasicMaterial({ color: 0xd68a2e, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
+const ringPool = [];   // wiederverwendbare Ringe
+function getRing(i) {
+  if (!ringPool[i]) {
+    const r = new THREE.Mesh(ringGeo, ringMat);
+    r.rotation.x = -Math.PI / 2;
+    r.visible = false;
+    scene.add(r);
+    ringPool[i] = r;
+  }
+  return ringPool[i];
 }
-function deselect() {
+
+function isLocked(g) { return !!(g && g.userData.locked); }
+
+function clearSelection() {
+  selection.clear();
   selected = null;
-  selRing.visible = false;
-  propPanel.style.display = 'none';
+}
+
+function setSelection(groups) {
+  selection.clear();
+  for (const g of groups) selection.add(g);
+  selected = groups.length ? groups[groups.length - 1] : null;
+  refreshSelectionUI();
+}
+
+function addToSelection(group) {
+  selection.add(group);
+  selected = group;
+  refreshSelectionUI();
+}
+
+function select(group) {            // Einzelauswahl (ersetzt bisherige)
+  setSelection([group]);
+}
+
+function deselect() {
+  clearSelection();
+  refreshSelectionUI();
   hideCropMenu();
 }
-function updateSelRing() {
-  if (!selected) return;
-  const box = new THREE.Box3().setFromObject(selected);
+
+function refreshSelectionUI() {
+  // Ringe
+  ringPool.forEach(r => r.visible = false);
+  let i = 0;
+  for (const g of selection) {
+    const r = getRing(i++);
+    r.material = isLocked(g) ? lockRingMat : ringMat;
+    placeRing(r, g);
+    r.visible = true;
+  }
+  // Panel
+  if (selection.size === 0) {
+    propPanel.style.display = 'none';
+    return;
+  }
+  propPanel.style.display = 'block';
+  const multi = selection.size > 1;
+  document.getElementById('propMulti').style.display = multi ? 'block' : 'none';
+  document.getElementById('propSingle').style.display = multi ? 'none' : 'block';
+  const lockBtn = document.getElementById('lockBtn');
+
+  if (multi) {
+    document.getElementById('propMulti').textContent = selection.size + ' Objekte ausgewählt';
+    propName.textContent = '✨ Auswahl';
+    const allLocked = [...selection].every(isLocked);
+    lockBtn.classList.toggle('on', allLocked);
+    lockBtn.textContent = allLocked ? '🔒 Entsperren' : '🔓 Sperren';
+  } else {
+    const g = selected;
+    propName.textContent = (g.userData.kind === 'bed' ? '🟫 ' : '✨ ') + g.userData.label
+                          + (isLocked(g) ? ' 🔒' : '');
+    rotSlider.value = ((THREE.MathUtils.radToDeg(g.rotation.y) % 360) + 360) % 360;
+    rotVal.textContent = Math.round(rotSlider.value) + '°';
+    sclSlider.value = g.scale.x;
+    sclVal.textContent = g.scale.x.toFixed(2) + '×';
+    hgtSlider.value = g.userData.heightOffset || 0;
+    hgtVal.textContent = (g.userData.heightOffset || 0).toFixed(2);
+    const locked = isLocked(g);
+    lockBtn.classList.toggle('on', locked);
+    lockBtn.textContent = locked ? '🔒 Entsperren' : '🔓 Sperren';
+    // gesperrte Objekte: Regler deaktivieren
+    [rotSlider, sclSlider, hgtSlider].forEach(s => s.disabled = locked);
+  }
+}
+
+function placeRing(r, g) {
+  const box = new THREE.Box3().setFromObject(g);
   const size = box.getSize(new THREE.Vector3());
-  const r = Math.max(size.x, size.z) * 0.55 + 0.3;
-  selRing.scale.setScalar(r);
-  selRing.position.set(selected.position.x, selected.position.y + 0.06, selected.position.z);
+  const rad = Math.max(size.x, size.z) * 0.55 + 0.3;
+  r.scale.setScalar(rad);
+  r.position.set(g.position.x, g.position.y + 0.06, g.position.z);
+}
+
+function updateSelRing() {
+  let i = 0;
+  for (const g of selection) {
+    const r = ringPool[i++];
+    if (r) placeRing(r, g);
+  }
 }
 
 function makeGhost(id) {
@@ -1064,9 +1200,26 @@ function onPointerDown(e) {
     const g = pickPlaced(e);
     if (g) {
       e.stopImmediatePropagation();   // Kamera nicht drehen
-      select(g);
-      dragging = true;
-      controls.enabled = false;
+      const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+      if (additive) {
+        if (selection.has(g)) { selection.delete(g); if (selected === g) selected = [...selection].pop() || null; refreshSelectionUI(); }
+        else addToSelection(g);
+      } else if (!selection.has(g)) {
+        select(g);
+      } else {
+        selected = g; refreshSelectionUI();
+      }
+      // Ziehen nur, wenn nichts in der Auswahl gesperrt ist
+      const anyLocked = [...selection].some(isLocked);
+      if (!anyLocked) {
+        dragging = true;
+        controls.enabled = false;
+        // Offsets relativ zum geklickten Objekt merken (für Gruppen-Drag)
+        dragOffsets = [];
+        for (const s of selection) {
+          dragOffsets.push({ g: s, dx: s.position.x - g.position.x, dz: s.position.z - g.position.z });
+        }
+      }
     }
     return; // sonst: OrbitControls dreht die Kamera
   }
@@ -1082,6 +1235,7 @@ function onPointerDown(e) {
       addPlaced(g, p.x, p.z, { buildId: activePaletteId, label: nameById(activePaletteId), yOffset: yOff });
       g.rotation.y = (activePaletteId === 'zaun') ? 0 : Math.random() * Math.PI * 2;
       if (activePaletteId === 'haus' || activePaletteId === 'bank') g.rotation.y = 0;
+      pushUndo(); scheduleSave();
     }
   } else if (mode === 'bed') {
     bedStart = p.clone();
@@ -1106,12 +1260,14 @@ function onPointerHover(e) {
 }
 
 function onPointerMove(e) {
-  if (dragging && selected) {
+  if (dragging && dragOffsets) {
     const p = pickTerrain(e);
     if (p) {
-      selected.position.x = THREE.MathUtils.clamp(p.x, -HALF + 2, HALF - 2);
-      selected.position.z = THREE.MathUtils.clamp(p.z, -HALF + 2, HALF - 2);
-      selected.position.y = heightAt(selected.position.x, selected.position.z) + (selected.userData.yOffset || 0);
+      for (const o of dragOffsets) {
+        o.g.position.x = THREE.MathUtils.clamp(p.x + o.dx, -HALF + 2, HALF - 2);
+        o.g.position.z = THREE.MathUtils.clamp(p.z + o.dz, -HALF + 2, HALF - 2);
+        o.g.position.y = placedY(o.g);
+      }
       updateSelRing();
     }
   } else if (brushing) {
@@ -1138,9 +1294,12 @@ function onPointerUp(e) {
 
   if (dragging) {
     dragging = false;
+    dragOffsets = null;
     controls.enabled = true;
-    // Klick (ohne Ziehen) auf ein Beet → Pflanzen-Menü
-    if (moved < 5 && selected && selected.userData.kind === 'bed') {
+    if (moved >= 5) { pushUndo(); scheduleSave(); }
+    // Klick (ohne Ziehen) auf ein Beet → Pflanzen-Menü (nur Einzelauswahl, nicht gesperrt)
+    if (moved < 5 && selected && selection.size === 1 &&
+        selected.userData.kind === 'bed' && !isLocked(selected)) {
       showCropMenu(selected, e.clientX, e.clientY);
     }
     return;
@@ -1150,6 +1309,7 @@ function onPointerUp(e) {
     brushPoint = null;
     controls.enabled = true;
     if (needsResnap) { resnapAll(); updateSelRing(); needsResnap = false; }
+    pushUndo(); scheduleSave();
     return;
   }
   if (bedStart) {
@@ -1161,6 +1321,7 @@ function onPointerUp(e) {
         setHint('Beet erstellt! Wechsle zu 🖐️ und klicke es an, um etwas anzupflanzen.');
         select(bed);
         showCropMenu(bed, e.clientX, e.clientY);
+        pushUndo(); scheduleSave();
       }
     }
     bedStart = null;
@@ -1168,30 +1329,80 @@ function onPointerUp(e) {
     controls.enabled = true;
     return;
   }
-  // Klick ins Leere im Auswahlmodus → abwählen
-  if (mode === 'select' && moved < 5) deselect();
+  // Klick ins Leere im Auswahlmodus → abwählen (außer additive Klick)
+  if (mode === 'select' && moved < 5 && !(e.shiftKey || e.ctrlKey || e.metaKey)) deselect();
 }
 
 /* ============================================================
    Tastatur
 ============================================================ */
+const heldKeys = new Set();
+const PAN_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
+
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   const k = e.key.toLowerCase();
+  const ctrl = e.ctrlKey || e.metaKey;
+
+  // Strg-Kürzel
+  if (ctrl) {
+    if (k === 'z') { e.preventDefault(); undo(); return; }
+    if (k === 'c') { e.preventDefault(); copySelection(); return; }
+    if (k === 'v') { e.preventDefault(); pasteClipboard(); return; }
+    if (k === 'a') { e.preventDefault(); selectAll(); return; }
+  }
+
+  // Kamera-Tasten merken (kontinuierliche Bewegung im animate-Loop)
+  if (PAN_KEYS.has(k)) { heldKeys.add(k); e.preventDefault(); return; }
+
   if (k === 'escape') {
     if (mode === 'place') setMode('select');
     deselect();
   }
-  if (selected) {
-    if (k === 'delete' || k === 'backspace') removePlaced(selected);
-    if (k === 'q') { selected.rotation.y += Math.PI / 12; syncProps(); }
-    if (k === 'e') { selected.rotation.y -= Math.PI / 12; syncProps(); }
-    if (k === '+') { selected.scale.multiplyScalar(1.1); syncProps(); updateSelRing(); }
-    if (k === '-') { selected.scale.multiplyScalar(1 / 1.1); syncProps(); updateSelRing(); }
+  if (selection.size) {
+    if (k === 'delete' || k === 'backspace') {
+      for (const g of [...selection]) removePlaced(g);
+      pushUndo(); scheduleSave();
+    }
+  }
+  if (selected && !isLocked(selected) && selection.size === 1) {
+    if (k === 'q') { selected.rotation.y += Math.PI / 12; syncProps(); scheduleSave(); }
+    if (k === 'e') { selected.rotation.y -= Math.PI / 12; syncProps(); scheduleSave(); }
+    if (k === '+') { selected.scale.multiplyScalar(1.1); syncProps(); updateSelRing(); scheduleSave(); }
+    if (k === '-') { selected.scale.multiplyScalar(1 / 1.1); syncProps(); updateSelRing(); scheduleSave(); }
   }
   const hot = { '1': 'select', '2': 'place', '3': 'bed', '4': 'raise', '5': 'lower', '6': 'smooth', '7': 'paint' };
   if (hot[k]) setMode(hot[k]);
 });
+
+window.addEventListener('keyup', e => {
+  heldKeys.delete(e.key.toLowerCase());
+});
+window.addEventListener('blur', () => heldKeys.clear());
+
+// Kamera per Tastatur verschieben (im animate-Loop aufgerufen)
+const panTmp = new THREE.Vector3();
+function updateCameraKeys(dt) {
+  if (!heldKeys.size) return;
+  let fx = 0, fz = 0;
+  if (heldKeys.has('w') || heldKeys.has('arrowup'))    fz -= 1;
+  if (heldKeys.has('s') || heldKeys.has('arrowdown'))  fz += 1;
+  if (heldKeys.has('a') || heldKeys.has('arrowleft'))  fx -= 1;
+  if (heldKeys.has('d') || heldKeys.has('arrowright')) fx += 1;
+  if (!fx && !fz) return;
+  // Blickrichtung auf die Ebene projizieren
+  camera.getWorldDirection(panTmp);
+  panTmp.y = 0;
+  if (panTmp.lengthSq() < 1e-5) panTmp.set(0, 0, -1);
+  panTmp.normalize();
+  const right = new THREE.Vector3(-panTmp.z, 0, panTmp.x);
+  const speed = 26 * dt;
+  const move = new THREE.Vector3()
+    .addScaledVector(panTmp, -fz * speed)
+    .addScaledVector(right, fx * speed);
+  camera.position.add(move);
+  controls.target.add(move);
+}
 
 function syncProps() {
   if (!selected) return;
@@ -1211,12 +1422,14 @@ const rotSlider = document.getElementById('rotSlider');
 const rotVal = document.getElementById('rotVal');
 const sclSlider = document.getElementById('sclSlider');
 const sclVal = document.getElementById('sclVal');
+const hgtSlider = document.getElementById('hgtSlider');
+const hgtVal = document.getElementById('hgtVal');
 const hintBar = document.getElementById('hintBar');
 
 function setHint(t) { hintBar.textContent = t; }
 
 const HINTS = {
-  select: '🖐️ Klicken: auswählen • Ziehen: verschieben • Q/E: drehen • +/−: Größe • Entf: löschen. Beet anklicken = Pflanzen-Menü.',
+  select: '🖐️ Klick: wählen • Shift-Klick: mehrere • Ziehen: bewegen • Q/E: drehen • +/−: Größe • Strg+Z/C/V • Entf: löschen.',
   place:  '🏗️ Objekt in der Palette wählen, dann auf die Wiese klicken. Esc beendet.',
   bed:    '🥕 Mit gedrückter Maustaste ein Rechteck über den Boden ziehen.',
   raise:  '⛰️ Mit gedrückter Maustaste das Gelände anheben.',
@@ -1301,39 +1514,135 @@ function wireBrushSlider() {
 
 // Eigenschaften-Panel
 rotSlider.addEventListener('input', () => {
-  if (!selected) return;
+  if (!selected || isLocked(selected)) return;
   selected.rotation.y = THREE.MathUtils.degToRad(parseFloat(rotSlider.value));
   rotVal.textContent = Math.round(rotSlider.value) + '°';
+  scheduleSave();
 });
 sclSlider.addEventListener('input', () => {
-  if (!selected) return;
+  if (!selected || isLocked(selected)) return;
   selected.scale.setScalar(parseFloat(sclSlider.value));
   sclVal.textContent = parseFloat(sclSlider.value).toFixed(2) + '×';
   updateSelRing();
+  scheduleSave();
 });
+hgtSlider.addEventListener('input', () => {
+  if (!selected || isLocked(selected)) return;
+  selected.userData.heightOffset = parseFloat(hgtSlider.value);
+  hgtVal.textContent = selected.userData.heightOffset.toFixed(2);
+  selected.position.y = placedY(selected);
+  updateSelRing();
+  scheduleSave();
+});
+rotSlider.addEventListener('change', pushUndo);
+sclSlider.addEventListener('change', pushUndo);
+hgtSlider.addEventListener('change', pushUndo);
+
+// Sperren / Entsperren (für gesamte Auswahl)
+document.getElementById('lockBtn').addEventListener('click', () => {
+  if (!selection.size) return;
+  const allLocked = [...selection].every(isLocked);
+  for (const g of selection) g.userData.locked = !allLocked;
+  refreshSelectionUI();
+  pushUndo(); scheduleSave();
+});
+
 document.getElementById('delBtn').addEventListener('click', () => {
-  if (selected) removePlaced(selected);
+  if (!selection.size) return;
+  for (const g of [...selection]) removePlaced(g);
+  pushUndo(); scheduleSave();
 });
-document.getElementById('dupBtn').addEventListener('click', () => {
-  if (!selected) return;
-  const src = selected;
-  let copy;
+
+// Ein platziertes Objekt duplizieren (gibt die Kopie zurück, ohne Auswahl zu ändern)
+function duplicateGroup(src, dx = 2, dz = 1) {
+  let copy = null;
   if (src.userData.kind === 'bed') {
-    copy = createBed(src.position.x + src.userData.bed.w + 0.6, src.position.z,
+    copy = createBed(src.position.x + dx, src.position.z + dz,
                      src.userData.bed.w, src.userData.bed.d);
     if (src.userData.bed.crop) plantBed(copy, src.userData.bed.crop);
+    copy.userData.heightOffset = src.userData.heightOffset || 0;
+    copy.position.y = placedY(copy);
   } else if (src.userData.buildId) {
     copy = buildById(src.userData.buildId);
-    addPlaced(copy, src.position.x + 2, src.position.z + 1, {
-      buildId: src.userData.buildId, label: src.userData.label, yOffset: src.userData.yOffset,
+    addPlaced(copy, src.position.x + dx, src.position.z + dz, {
+      buildId: src.userData.buildId, label: src.userData.label,
+      yOffset: src.userData.yOffset, heightOffset: src.userData.heightOffset,
     });
     copy.rotation.copy(src.rotation);
     copy.scale.copy(src.scale);
     const a = popAnims.find(x => x.node === copy);
     if (a) a.target.copy(src.scale);
   }
-  if (copy) select(copy);
+  return copy;
+}
+
+document.getElementById('dupBtn').addEventListener('click', () => {
+  if (!selection.size) return;
+  const copies = [];
+  for (const src of selection) {
+    const c = duplicateGroup(src);
+    if (c) copies.push(c);
+  }
+  if (copies.length) { setSelection(copies); pushUndo(); scheduleSave(); }
 });
+
+/* ============================================================
+   Kopieren / Einfügen
+============================================================ */
+function copySelection() {
+  if (!selection.size) return;
+  clipboard = [...selection].map(g => ({
+    buildId: g.userData.buildId,
+    kind: g.userData.kind,
+    label: g.userData.label,
+    yOffset: g.userData.yOffset || 0,
+    heightOffset: g.userData.heightOffset || 0,
+    rotY: g.rotation.y,
+    scale: g.scale.x,
+    x: g.position.x, z: g.position.z,
+    bedW: g.userData.bed ? g.userData.bed.w : null,
+    bedD: g.userData.bed ? g.userData.bed.d : null,
+    crop: g.userData.bed ? g.userData.bed.crop : null,
+  }));
+  setHint(`📄 ${clipboard.length} Objekt(e) kopiert. Strg+V zum Einfügen.`);
+}
+
+function pasteClipboard() {
+  if (!clipboard.length) return;
+  const copies = [];
+  for (const c of clipboard) {
+    let g = null;
+    if (c.kind === 'bed' && c.bedW) {
+      g = createBed(c.x + 2.5, c.z + 2.5, c.bedW, c.bedD);
+      if (c.crop) plantBed(g, c.crop);
+    } else if (c.buildId) {
+      g = buildById(c.buildId);
+      if (g) addPlaced(g, c.x + 2.5, c.z + 2.5, {
+        buildId: c.buildId, label: c.label, yOffset: c.yOffset, heightOffset: c.heightOffset,
+      });
+    }
+    if (g) {
+      g.rotation.y = c.rotY;
+      g.scale.setScalar(c.scale);
+      g.userData.heightOffset = c.heightOffset;
+      g.position.y = placedY(g);
+      const a = popAnims.find(x => x.node === g);
+      if (a) a.target.setScalar(c.scale);
+      copies.push(g);
+    }
+  }
+  if (copies.length) {
+    setSelection(copies);
+    pushUndo(); scheduleSave();
+    setHint(`📄 ${copies.length} Objekt(e) eingefügt.`);
+  }
+}
+
+function selectAll() {
+  if (!placedRoot.children.length) return;
+  setSelection([...placedRoot.children]);
+  setHint(`Alle ${placedRoot.children.length} Objekte ausgewählt.`);
+}
 
 // Pflanzen-Menü
 const cropMenu = document.getElementById('cropMenu');
@@ -1382,6 +1691,14 @@ document.querySelectorAll('.spdBtn').forEach(b =>
     document.querySelectorAll('.spdBtn').forEach(x => x.classList.toggle('active', x === b));
   }));
 
+// Zeit-Panel ein-/ausklappen
+const timePanel = document.getElementById('timePanel');
+document.getElementById('timeHeader').addEventListener('click', () => {
+  timePanel.classList.toggle('collapsed');
+});
+// Auf kleinen Schirmen standardmäßig eingeklappt starten
+if (innerWidth <= 760) timePanel.classList.add('collapsed');
+
 /* ============================================================
    GLB-Upload
 ============================================================ */
@@ -1409,13 +1726,16 @@ glbInput.addEventListener('change', async () => {
         proto.add(model);
         const name = file.name.replace(/\.glb$/i, '').slice(0, 14) || 'Modell';
         const id = 'custom_' + (customModels.length + 1);
-        customModels.push({ id, name, proto });
-        // Direkt platzieren + in die Palette aufnehmen
-        const inst = proto.clone(true);
-        addPlaced(inst, camera.position.x * 0.3, camera.position.z * 0.3, { buildId: id, label: name });
+        // GLB-Rohdaten für das Speichern aufbewahren
+        const b64 = arrayBufferToBase64(buf);
+        customModels.push({ id, name, proto, data: b64 });
+        // NICHT direkt platzieren: nur in die Palette + Platzier-Modus aktivieren
         activePaletteId = id;
         setMode('place');
-        setHint(`📦 „${name}" geladen! Klicke auf die Wiese, um weitere zu platzieren.`);
+        renderToolOptions();
+        makeGhost(id);
+        setHint(`📦 „${name}" geladen! Klicke auf die Wiese, um es zu platzieren.`);
+        scheduleSave();
       }, err => {
         console.error(err);
         setHint('⚠️ Diese Datei konnte nicht geladen werden (nur .glb mit eingebetteten Texturen).');
@@ -1492,6 +1812,9 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
 
+  // Kamera per Tastatur (WASD / Pfeile)
+  updateCameraKeys(dt);
+
   // Kamera-Ziel innerhalb der Map halten
   controls.target.x = THREE.MathUtils.clamp(controls.target.x, -HALF + 8, HALF - 8);
   controls.target.z = THREE.MathUtils.clamp(controls.target.z, -HALF + 8, HALF - 8);
@@ -1523,6 +1846,196 @@ function animate() {
   updateDayNight(dt, t);
   renderer.render(scene, camera);
 }
+
+/* ============================================================
+   Speichern / Laden / Rückgängig
+============================================================ */
+const SAVE_KEY = 'veganfarm_save_v1';
+
+function arrayBufferToBase64(buf) {
+  let binary = '';
+  const bytes = new Uint8Array(buf);
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+function base64ToArrayBuffer(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+// --- Welt einsammeln (für Save & Undo) ---
+function collectObjects() {
+  return placedRoot.children.map(g => ({
+    buildId: g.userData.buildId,
+    kind: g.userData.kind,
+    label: g.userData.label,
+    yOffset: g.userData.yOffset || 0,
+    heightOffset: g.userData.heightOffset || 0,
+    locked: !!g.userData.locked,
+    rotY: g.rotation.y,
+    scale: g.scale.x,
+    x: g.position.x, z: g.position.z,
+    bedW: g.userData.bed ? g.userData.bed.w : null,
+    bedD: g.userData.bed ? g.userData.bed.d : null,
+    crop: g.userData.bed ? g.userData.bed.crop : null,
+  }));
+}
+
+function snapshot(includeGround) {
+  const snap = {
+    objects: collectObjects(),
+    heights: Array.from(heights),
+    customModels: customModels.map(c => ({ id: c.id, name: c.name, data: c.data })),
+  };
+  if (includeGround) snap.ground = groundCanvas.toDataURL('image/webp', 0.7);
+  return snap;
+}
+
+// --- Welt wiederherstellen ---
+function clearWorld() {
+  for (const g of [...placedRoot.children]) removePlaced(g);
+  deselect();
+}
+
+function rebuildObject(o) {
+  let g = null;
+  if (o.kind === 'bed' && o.bedW) {
+    g = createBed(o.x, o.z, o.bedW, o.bedD);
+    if (o.crop) plantBed(g, o.crop);
+  } else if (o.buildId) {
+    g = buildById(o.buildId);
+    if (g) addPlaced(g, o.x, o.z, {
+      buildId: o.buildId, label: o.label, yOffset: o.yOffset,
+      heightOffset: o.heightOffset, locked: o.locked, noAnim: true,
+    });
+  }
+  if (g) {
+    g.rotation.y = o.rotY;
+    g.scale.setScalar(o.scale);
+    g.userData.heightOffset = o.heightOffset || 0;
+    g.userData.locked = !!o.locked;
+    g.position.y = placedY(g);
+  }
+  return g;
+}
+
+// Custom-GLBs aus Base64 neu parsen, dann Callback
+function ensureCustomModels(list, done) {
+  const missing = list.filter(c => !customModels.find(m => m.id === c.id));
+  if (!missing.length) { done(); return; }
+  let pending = missing.length;
+  for (const c of missing) {
+    try {
+      gltfLoader.parse(base64ToArrayBuffer(c.data), '', gltf => {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const s = 2.5 / Math.max(size.x, size.y, size.z, 0.001);
+        model.scale.setScalar(s);
+        box.setFromObject(model);
+        const center = box.getCenter(new THREE.Vector3());
+        model.position.x -= center.x; model.position.z -= center.z; model.position.y -= box.min.y;
+        model.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        const proto = new THREE.Group(); proto.add(model);
+        customModels.push({ id: c.id, name: c.name, proto, data: c.data });
+        if (--pending === 0) done();
+      }, () => { if (--pending === 0) done(); });
+    } catch (e) { if (--pending === 0) done(); }
+  }
+}
+
+function restoreSnapshot(snap, withGround) {
+  suppressSave = true;
+  ensureCustomModels(snap.customModels || [], () => {
+    clearWorld();
+    // Heightmap
+    if (snap.heights && snap.heights.length === heights.length) {
+      heights.set(snap.heights);
+      applyHeights();
+    }
+    // Boden-Textur
+    const finish = () => {
+      for (const o of snap.objects) rebuildObject(o);
+      resnapAll();
+      renderToolOptions();
+      suppressSave = false;
+    };
+    if (withGround && snap.ground) {
+      const img = new Image();
+      img.onload = () => { gctx.drawImage(img, 0, 0, CW, CW); groundTex.needsUpdate = true; finish(); };
+      img.onerror = finish;
+      img.src = snap.ground;
+    } else finish();
+  });
+}
+
+// --- Auto-Save (debounced) ---
+let saveTimer = null;
+function scheduleSave() {
+  if (suppressSave) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 600);
+}
+function saveNow() {
+  try {
+    const snap = snapshot(true);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+    flashSaved();
+  } catch (e) {
+    console.warn('Speichern fehlgeschlagen:', e);
+    setHint('⚠️ Speichern nicht möglich (Speicher voll oder im Vorschau-Modus).');
+  }
+}
+function loadSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+  if (!raw) return false;
+  try {
+    const snap = JSON.parse(raw);
+    restoreSnapshot(snap, true);
+    return true;
+  } catch (e) { console.warn('Laden fehlgeschlagen:', e); return false; }
+}
+function flashSaved() {
+  const b = document.getElementById('saveBtn');
+  b.textContent = '✅'; setTimeout(() => b.textContent = '💾', 800);
+}
+
+// --- Undo-Stack (Snapshots ohne Boden-Textur, für Tempo) ---
+const undoStack = [];
+let undoLast = null;
+function pushUndo() {
+  if (suppressSave) return;
+  // den letzten bekannten Zustand auf den Stack legen, dann neuen merken
+  if (undoLast) {
+    undoStack.push(undoLast);
+    if (undoStack.length > 40) undoStack.shift();
+  }
+  undoLast = snapshot(false);
+}
+function undo() {
+  if (!undoStack.length) { setHint('Nichts zum Rückgängigmachen.'); return; }
+  const prev = undoStack.pop();
+  undoLast = prev;
+  restoreSnapshot(prev, false);
+  scheduleSave();
+  setHint('↩️ Rückgängig.');
+}
+
+// --- Buttons ---
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('saveBtn').addEventListener('click', saveNow);
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('Wirklich alles zurücksetzen? Der gespeicherte Stand geht verloren.')) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  location.reload();
+});
+window.addEventListener('beforeunload', () => { try { saveNow(); } catch (e) {} });
 
 /* ============================================================
    Start-Szene: Bauernhaus & gemütliche Grundausstattung
@@ -1557,7 +2070,15 @@ function setupStartScene() {
   brushRadius = oldR; paintType = oldT;
 }
 
-setupStartScene();
+// Gespeicherten Stand laden – sonst Start-Szene aufbauen
+const hadSave = loadSave();
+if (!hadSave) {
+  suppressSave = true;
+  setupStartScene();
+  suppressSave = false;
+  scheduleSave();
+}
+undoLast = snapshot(false);   // Ausgangszustand für Undo
 setMode('select');
 animate();
 </script>
