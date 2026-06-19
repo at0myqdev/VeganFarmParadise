@@ -38,16 +38,21 @@
   #toolbar{
     position:fixed; left:14px; top:96px; z-index:10;
     display:flex; flex-direction:column; gap:6px; padding:8px;
+    max-height:calc(100vh - 110px);
+    max-height:calc(100dvh - 110px);   /* dynamische Viewport-Höhe für mobile Browser */
+    overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+    scrollbar-width:thin;
   }
   .toolBtn{
-    width:46px; height:46px; border:none; border-radius:12px;
+    width:46px; height:46px; flex-shrink:0; border:none; border-radius:12px;
     background:transparent; font-size:21px; cursor:pointer;
     display:flex; align-items:center; justify-content:center;
     transition:background .15s, transform .1s;
   }
   .toolBtn:hover{ background:#f0e6cd; transform:scale(1.08); }
   .toolBtn.active{ background:var(--accent); box-shadow:inset 0 0 0 2px var(--accent-dark); }
-  .toolSep{ height:1px; background:var(--panel-border); margin:3px 4px; }
+  .toolSep{ height:1px; flex-shrink:0; background:var(--panel-border); margin:3px 4px; }
 
   /* Werkzeug-Optionen */
   #toolOptions{
@@ -55,8 +60,16 @@
     width:228px; padding:14px; display:none;
     max-height:calc(100vh - 110px);
     max-height:calc(100dvh - 110px);   /* dynamische Viewport-Höhe für mobile Browser */
-    overflow-y:auto;
+    overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+    scrollbar-width:thin;
   }
+  /* Dezente Scrollbalken für die linken Panels (Touch-/Desktop-Scroll) */
+  #toolbar::-webkit-scrollbar, #toolOptions::-webkit-scrollbar{ width:6px; }
+  #toolbar::-webkit-scrollbar-thumb, #toolOptions::-webkit-scrollbar-thumb{
+    background:rgba(74,59,40,.25); border-radius:3px;
+  }
+  #toolbar::-webkit-scrollbar-track, #toolOptions::-webkit-scrollbar-track{ background:transparent; }
   #toolOptions h3{ font-size:14px; margin-bottom:10px; }
   #toolOptions label{ font-size:12px; display:block; margin:8px 0 2px; }
   #toolOptions input[type=range]{ width:100%; accent-color:var(--accent); }
