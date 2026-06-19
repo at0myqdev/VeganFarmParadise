@@ -53,6 +53,9 @@
   #toolOptions{
     position:fixed; left:76px; top:96px; z-index:10;
     width:228px; padding:14px; display:none;
+    max-height:calc(100vh - 110px);
+    max-height:calc(100dvh - 110px);   /* dynamische Viewport-Höhe für mobile Browser */
+    overflow-y:auto;
   }
   #toolOptions h3{ font-size:14px; margin-bottom:10px; }
   #toolOptions label{ font-size:12px; display:block; margin:8px 0 2px; }
@@ -64,7 +67,7 @@
   }
   .chip:hover{ background:#f0e6cd; }
   .chip.active{ background:var(--accent); color:#fff; border-color:var(--accent-dark); }
-  #palette{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-height:46vh; overflow-y:auto; }
+  #palette{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
   .palBtn{
     border:1px solid var(--panel-border); background:#fff; border-radius:12px;
     padding:7px 2px 5px; cursor:pointer; text-align:center; font-family:inherit;
@@ -89,28 +92,64 @@
   }
   .actBtn.dup{ background:var(--accent); }
   .actBtn.del{ background:#c0392b; }
+  .actBtn.lock{ background:#7a8a99; }
+  .actBtn.lock.on{ background:#d68a2e; }
   .actBtn:hover{ filter:brightness(1.1); }
 
-  /* Zeitleiste */
+  /* Zeitleiste – einklappbar, unten rechts */
   #timePanel{
-    position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
-    z-index:10; padding:10px 18px; display:flex; align-items:center; gap:14px;
+    position:fixed; bottom:14px; right:14px;
+    z-index:18; padding:10px 14px;
+    display:flex; flex-direction:column; gap:10px; width:248px;
   }
-  #clock{ font-size:19px; font-weight:800; min-width:64px; text-align:center; }
-  #timePanel input[type=range]{ accent-color:var(--accent); }
-  #timeSlider{ width:200px; }
-  #sunDir{ width:90px; }
+  #timeHeader{
+    display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none;
+  }
+  #clock{ font-size:19px; font-weight:800; min-width:60px; text-align:center; }
+  #timeHeaderLbl{ font-size:11px; opacity:.7; flex:1; }
+  #timeToggle{
+    border:none; background:transparent; font-size:15px; cursor:pointer;
+    transition:transform .2s; line-height:1;
+  }
+  #timePanel.collapsed #timeBody{ display:none; }
+  #timePanel.collapsed #timeToggle{ transform:rotate(180deg); }
+  #timeBody{ display:flex; flex-direction:column; gap:10px; }
+  #timePanel input[type=range]{ accent-color:var(--accent); width:100%; }
+  .tpRow{ display:flex; gap:4px; justify-content:center; }
   .spdBtn{
     border:1px solid var(--panel-border); background:#fff; border-radius:8px;
-    width:34px; height:30px; cursor:pointer; font-size:12px;
+    width:38px; height:30px; cursor:pointer; font-size:12px;
   }
   .spdBtn.active{ background:var(--accent); color:#fff; }
   .tpLabel{ font-size:10px; text-align:center; opacity:.75; }
 
   /* Hinweiszeile */
   #hintBar{
-    position:fixed; bottom:14px; left:14px; z-index:10;
+    position:fixed; bottom:14px; left:84px; z-index:9;
     padding:8px 14px; font-size:12px; max-width:330px;
+  }
+
+  /* Kleinere Bildschirme (Tablet / Handy) */
+  @media (max-width: 760px){
+    #title{ font-size:16px; padding:8px 12px; max-width:calc(100vw - 70px); }
+    #title small{ font-size:10px; }
+    #timePanel{ width:208px; bottom:10px; right:10px; }
+    #timePanel.collapsed{ width:auto; }
+    #toolOptions{ width:200px; left:72px; }
+    #propPanel{ width:170px; top:auto; bottom:70px; right:10px; }
+    /* Hinweis oben rechts – komplett weg von der Toolbar (links) */
+    #hintBar{
+      left:auto; right:10px; bottom:auto; top:14px;
+      max-width:calc(100vw - 90px); font-size:11px; padding:6px 10px;
+    }
+  }
+  @media (max-width: 480px){
+    #title{ max-width:calc(100vw - 20px); }
+    /* Hinweis unten mittig/rechts, klar über dem eingeklappten Zeitpanel und rechts der Toolbar */
+    #hintBar{
+      top:auto; bottom:54px; left:84px; right:10px; max-width:none;
+      text-align:center;
+    }
   }
 
   /* Hilfe */
@@ -120,6 +159,14 @@
     background:var(--panel-bg); font-size:20px; font-weight:800; cursor:pointer;
     box-shadow:0 4px 18px rgba(60,40,20,.22);
   }
+  #fullscreenBtn{
+    position:fixed; top:14px; right:64px; z-index:10;
+    width:42px; height:42px; border-radius:50%; border:1px solid var(--panel-border);
+    background:var(--panel-bg); font-size:19px; cursor:pointer; line-height:1;
+    box-shadow:0 4px 18px rgba(60,40,20,.22);
+    display:flex; align-items:center; justify-content:center;
+  }
+  #fullscreenBtn.on{ background:var(--accent); color:#fff; }
   #helpModal{
     position:fixed; inset:0; z-index:30; display:none;
     background:rgba(40,30,15,.45); align-items:center; justify-content:center;
@@ -135,6 +182,52 @@
     margin-top:18px; border:none; background:var(--accent); color:#fff;
     border-radius:10px; padding:9px 22px; font-weight:800; cursor:pointer; font-family:inherit;
   }
+
+  /* Spielstände-Modal */
+  #saveModal{
+    position:fixed; inset:0; z-index:31; display:none;
+    background:rgba(40,30,15,.45); align-items:center; justify-content:center;
+  }
+  #saveModal .inner{
+    width:min(440px, 92vw); max-height:80vh; overflow-y:auto; padding:24px 26px;
+  }
+  #saveModal h2{ margin-bottom:14px; }
+  .saveNewRow{ display:flex; gap:8px; margin-bottom:16px; }
+  #saveName{
+    flex:1; border:1px solid var(--panel-border); border-radius:10px;
+    padding:9px 12px; font-family:inherit; font-size:13px; color:var(--text);
+  }
+  #saveNewBtn, #saveModalClose{
+    border:none; background:var(--accent); color:#fff; border-radius:10px;
+    padding:9px 16px; font-weight:800; cursor:pointer; font-family:inherit; font-size:13px;
+  }
+  #saveNewBtn:hover, #saveModalClose:hover{ filter:brightness(1.08); }
+  #saveModalClose{ margin-top:16px; background:#7a8a99; }
+  .saveIoRow{ display:flex; gap:8px; margin-top:14px; }
+  .saveIoBtn{
+    flex:1; border:none; border-radius:10px; padding:9px 10px; font-weight:800;
+    cursor:pointer; font-family:inherit; font-size:13px; color:#fff; background:var(--accent);
+  }
+  .saveIoBtn.imp{ background:#7a8a99; }
+  .saveIoBtn:hover{ filter:brightness(1.08); }
+  .slotList{ display:flex; flex-direction:column; gap:8px; }
+  .slotRow{
+    display:flex; align-items:center; gap:10px;
+    border:1px solid var(--panel-border); border-radius:12px; padding:10px 12px;
+    background:#fff;
+  }
+  .slotInfo{ flex:1; min-width:0; }
+  .slotInfo .nm{ font-weight:800; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .slotInfo .meta{ font-size:11px; opacity:.65; }
+  .slotBtn{
+    border:none; border-radius:9px; padding:7px 11px; font-size:12px;
+    font-weight:700; cursor:pointer; font-family:inherit; color:#fff;
+  }
+  .slotBtn.load{ background:var(--accent); }
+  .slotBtn.ovr{ background:#7a8a99; }
+  .slotBtn.del{ background:#c0392b; }
+  .slotBtn:hover{ filter:brightness(1.1); }
+  .slotEmpty{ font-size:13px; opacity:.7; text-align:center; padding:14px 0; }
 
   /* Pflanzen-Menü */
   #cropMenu{
@@ -157,6 +250,7 @@
 
 <div id="toolbar" class="panel">
   <button class="toolBtn" data-mode="select"  title="Auswählen & Bewegen (1)">🖐️</button>
+  <button class="toolBtn" data-mode="camera"  title="Kamera bewegen – verschiebt keine Objekte (Leertaste)">🎥</button>
   <button class="toolBtn" data-mode="place"   title="Objekte platzieren (2)">🏗️</button>
   <button class="toolBtn" data-mode="bed"     title="Beet ziehen (3)">🥕</button>
   <div class="toolSep"></div>
@@ -164,44 +258,62 @@
   <button class="toolBtn" data-mode="lower"   title="Gelände absenken (5)">🕳️</button>
   <button class="toolBtn" data-mode="smooth"  title="Gelände glätten (6)">〰️</button>
   <button class="toolBtn" data-mode="paint"   title="Boden bemalen (7)">🖌️</button>
+  <button class="toolBtn" data-mode="water"   title="Wasser & Quellen (8)">💧</button>
   <div class="toolSep"></div>
   <button class="toolBtn" id="uploadBtn" title="Eigenes 3D-Modell hochladen (.glb)">📦</button>
+  <div class="toolSep"></div>
+  <button class="toolBtn" id="undoBtn" title="Rückgängig (Strg+Z)">↩️</button>
+  <button class="toolBtn" id="saveBtn" title="Spielstände – speichern & laden">💾</button>
+  <button class="toolBtn" id="resetBtn" title="Auf Start-Farm zurücksetzen">🧹</button>
 </div>
 
 <div id="toolOptions" class="panel"></div>
 
 <div id="propPanel" class="panel">
   <h3 id="propName">Objekt</h3>
-  <label>Drehung <span id="rotVal">0°</span></label>
-  <input type="range" id="rotSlider" min="0" max="360" step="1" value="0">
-  <label>Größe <span id="sclVal">1.0×</span></label>
-  <input type="range" id="sclSlider" min="0.2" max="4" step="0.05" value="1">
+  <div id="propMulti" style="display:none; font-size:12px; margin-bottom:6px;"></div>
+  <div id="propSingle">
+    <label>Drehung <span id="rotVal">0°</span></label>
+    <input type="range" id="rotSlider" min="0" max="360" step="1" value="0">
+    <label>Größe <span id="sclVal">1.0×</span></label>
+    <input type="range" id="sclSlider" min="0.2" max="4" step="0.05" value="1">
+    <label>Höhe <span id="hgtVal">0.00</span></label>
+    <input type="range" id="hgtSlider" min="-2" max="3" step="0.05" value="0">
+  </div>
   <div class="btnRow">
+    <button class="actBtn lock" id="lockBtn">🔓 Sperren</button>
     <button class="actBtn dup" id="dupBtn">📄 Kopie</button>
     <button class="actBtn del" id="delBtn">🗑️ Löschen</button>
   </div>
 </div>
 
 <div id="timePanel" class="panel">
-  <div id="clock">12:00</div>
-  <div>
-    <input type="range" id="timeSlider" min="0" max="24" step="0.05" value="10">
-    <div class="tpLabel">Uhrzeit</div>
+  <div id="timeHeader">
+    <div id="clock">12:00</div>
+    <span id="timeHeaderLbl">Tag &amp; Nacht</span>
+    <button id="timeToggle" title="Ein-/Ausklappen">▾</button>
   </div>
-  <div style="display:flex; gap:4px;">
-    <button class="spdBtn" data-speed="0">⏸</button>
-    <button class="spdBtn active" data-speed="0.05">▶</button>
-    <button class="spdBtn" data-speed="0.25">▶▶</button>
-    <button class="spdBtn" data-speed="1.2">▶▶▶</button>
-  </div>
-  <div>
-    <input type="range" id="sunDir" min="-180" max="180" step="1" value="0">
-    <div class="tpLabel">Sonnenrichtung</div>
+  <div id="timeBody">
+    <div>
+      <input type="range" id="timeSlider" min="0" max="24" step="0.05" value="10">
+      <div class="tpLabel">Uhrzeit</div>
+    </div>
+    <div class="tpRow">
+      <button class="spdBtn" data-speed="0">⏸</button>
+      <button class="spdBtn active" data-speed="0.05">▶</button>
+      <button class="spdBtn" data-speed="0.25">▶▶</button>
+      <button class="spdBtn" data-speed="1.2">▶▶▶</button>
+    </div>
+    <div>
+      <input type="range" id="sunDir" min="-180" max="180" step="1" value="0">
+      <div class="tpLabel">Sonnenrichtung</div>
+    </div>
   </div>
 </div>
 
 <div id="hintBar" class="panel">Willkommen! Wähle links ein Werkzeug. ❓ oben rechts zeigt die Anleitung.</div>
 
+<button id="fullscreenBtn" title="Vollbild ein/aus">⛶</button>
 <button id="helpBtn" title="Hilfe">?</button>
 <div id="helpModal">
   <div class="inner panel">
@@ -209,9 +321,12 @@
     <h4>🖐️ Auswählen & Bewegen</h4>
     <ul>
       <li>Objekt anklicken zum Auswählen, dann ziehen zum Verschieben.</li>
+      <li><b>Shift-Klick</b> (oder Strg-Klick): mehrere Objekte auswählen und gemeinsam verschieben/kopieren.</li>
       <li><b>Q / E</b>: drehen &nbsp;•&nbsp; <b>+ / −</b>: skalieren &nbsp;•&nbsp; <b>Entf</b>: löschen.</li>
-      <li>Rechts erscheint ein Panel mit Reglern für Drehung & Größe.</li>
-      <li>Ein <b>Beet</b> anklicken öffnet das Pflanzen-Menü (Soja, Weizen, Erdbeeren, Mais, Kaffee, Hafer).</li>
+      <li><b>Strg+Z</b>: rückgängig &nbsp;•&nbsp; <b>Strg+C / Strg+V</b>: kopieren & einfügen &nbsp;•&nbsp; <b>Strg+A</b>: alles auswählen.</li>
+      <li><b>Neu platzierte Objekte werden automatisch gesperrt</b>, damit du sie nicht aus Versehen verschiebst. Zum Bearbeiten anklicken und mit <b>🔓 Entsperren</b> freigeben.</li>
+      <li>Rechts: Regler für Drehung, Größe und <b>Höhe</b> sowie der <b>🔒 Sperren</b>-Knopf — gesperrte Objekte lassen sich nicht mehr verschieben oder skalieren.</li>
+      <li>Ein <b>Beet</b> anklicken öffnet das Pflanzen-Menü (Soja, Weizen, Erdbeeren, Mais, Kaffee, Hafer) — das geht auch bei gesperrten Beeten, die Sperre gilt nur für Position/Größe/Höhe.</li>
     </ul>
     <h4>🏗️ Platzieren</h4>
     <ul>
@@ -225,12 +340,48 @@
     <h4>🕐 Tag & Nacht</h4>
     <ul><li>Unten die Uhrzeit, Geschwindigkeit und Sonnenrichtung einstellen. Nachts leuchten Laternen, Fenster und Lagerfeuer!</li></ul>
     <h4>📦 Eigene Modelle</h4>
-    <ul><li>Über 📦 eigene <b>.glb</b>-Dateien hochladen (z.&nbsp;B. von poly.pizza). Sie erscheinen in der Palette und lassen sich wie alles andere platzieren, verschieben, skalieren und löschen.</li></ul>
+    <ul><li>Über 📦 eigene <b>.glb</b>-Dateien hochladen (z.&nbsp;B. von poly.pizza). Sie erscheinen in der Palette; du wählst dann selbst, wo du sie platzierst. Verschieben, skalieren, in der Höhe anpassen und löschen wie alles andere.</li></ul>
+    <h4>💧 Wasser & Seen</h4>
+    <ul>
+      <li>Werkzeug <b>💧</b> → <b>🌊 See</b>: in eine <b>Senke klicken</b> legt einen See an. Mit dem Regler <b>Wasserhöhe</b> hebst/senkst du den Pegel – das Wasser füllt das Becken bis dorthin (ebene, ruhige Oberfläche, wie in Cities&nbsp;Skylines).</li>
+      <li>Tipp: Erst mit <b>🕳️ Absenken</b> eine Mulde oder ein Flussbett graben, dann hineinklicken und den Pegel einstellen.</li>
+      <li>Einen bestehenden See anklicken wählt ihn erneut aus. <b>🧽 Entfernen</b> löscht den angeklickten See.</li>
+    </ul>
     <h4>🎥 Kamera</h4>
-    <ul><li>Linke Maustaste (im Auswahl-Modus): drehen • Rechte Maustaste: verschieben • Mausrad: zoomen.</li></ul>
+    <ul>
+      <li><b>Kamera-Werkzeug 🎥</b> (in der Leiste): Ziehen dreht die Kamera, Objekte werden nicht angefasst – ideal auf Tablet/Handy, damit nichts aus Versehen verrutscht.</li>
+      <li><b>Leertaste gedrückt halten</b> wählt automatisch das Kamera-Werkzeug aus; loslassen springt zum vorherigen Werkzeug zurück.</li>
+      <li>Im Kamera-Modus drehen <b>Q / E</b> die Kamera (sonst drehen Q/E das ausgewählte Objekt).</li>
+      <li><b>W/A/S/D</b> oder <b>Pfeiltasten</b>: Kamera bewegen • Rechte Maustaste: verschieben • Mausrad: zoomen.</li>
+    </ul>
+    <h4>💾 Speichern & Spielstände</h4>
+    <ul>
+      <li>Dein aktueller Stand wird automatisch gespeichert und beim nächsten Öffnen geladen.</li>
+      <li>Über 💾 kannst du <b>benannte Spielstände</b> anlegen und jederzeit wieder laden, überschreiben oder löschen.</li>
+      <li><b>⬇️ Exportieren</b> speichert deine Farm als Datei – <b>⬆️ Importieren</b> lädt eine Datei von anderen Spielern. So kannst du Farmen teilen!</li>
+      <li>↩️ macht den letzten Schritt rückgängig. 🧹 setzt die Farm auf die Start-Ausstattung zurück (gespeicherte Spielstände bleiben erhalten).</li>
+    </ul>
     <button id="helpClose">Los geht's! 🌿</button>
   </div>
 </div>
+
+<div id="saveModal">
+  <div class="inner panel">
+    <h2>💾 Spielstände</h2>
+    <div class="saveNewRow">
+      <input type="text" id="saveName" placeholder="Name für neuen Spielstand…" maxlength="40">
+      <button id="saveNewBtn">Speichern</button>
+    </div>
+    <div id="slotList" class="slotList"></div>
+    <div class="saveIoRow">
+      <button id="exportBtn" class="saveIoBtn">⬇️ Als Datei exportieren</button>
+      <button id="importBtn" class="saveIoBtn imp">⬆️ Datei importieren</button>
+    </div>
+    <button id="saveModalClose">Schließen</button>
+  </div>
+</div>
+
+<input type="file" id="importInput" accept=".json,application/json" style="display:none">
 
 <div id="cropMenu" class="panel">
   <h4>Was möchtest du anpflanzen?</h4>
@@ -266,15 +417,20 @@ let mode = 'select';
 let activePaletteId = 'baum';
 let paintType = 'weg';
 let brushRadius = 5, brushStrength = 0.45;
+let waterSub = 'lake', lakeDepthDefault = 1.0;   // Wasser-Werkzeug: Untermodus & Standard-Pegeltiefe
 let timeOfDay = 10, timeSpeed = 0.05, azimuthOffset = 0;
 
-let selected = null;         // ausgewählte Objektgruppe
+let selected = null;         // primär ausgewählte Objektgruppe
+const selection = new Set();  // Mehrfachauswahl (enthält selected)
 let dragging = false;        // Objekt wird gezogen
+let dragOffsets = null;      // Offsets der Mehrfachauswahl beim Ziehen
 let brushing = false;        // Terraform-/Mal-Strich aktiv
 let brushPoint = null;
 let bedStart = null;         // Beet-Rechteck-Startpunkt
 let ghost = null;            // Platzierungs-Vorschau
 let needsResnap = false;
+let clipboard = [];          // kopierte Objekt-Beschreibungen
+let suppressSave = false;    // verhindert Auto-Save während Bulk-Load
 
 const lampLights = [];       // {light, root}
 const fireEntries = [];      // {light, root}
@@ -494,6 +650,155 @@ function paintGround(point) {
   gctx.globalAlpha = 1;
   groundTex.needsUpdate = true;
 }
+
+/* ============================================================
+   Wasser – flache Seen mit einstellbarem Pegel (Cities:Skylines-Stil)
+   Klick in eine Senke legt einen See an; ein Regler hebt/senkt den
+   Wasserspiegel. Das Wasser füllt das Becken per Flood-Fill bis zum
+   Pegel → die Oberfläche ist IMMER eine ebene Fläche (keine Spikes).
+============================================================ */
+const WGRID  = SEG + 1;                        // 121×121 Zellen, deckungsgleich mit der Heightmap
+const NCELL  = WGRID * WGRID;
+const WCELL  = SIZE / SEG;                      // Weltgröße einer Zelle
+const water  = new Float32Array(NCELL);        // gerenderte Wassertiefe je Zelle (aus den Seen berechnet)
+const lakeOf = new Int16Array(NCELL).fill(-1); // welcher See füllt die Zelle (-1 = trocken)
+const lakes  = [];                              // { ix, iz, level }   level = absolute Wasserhöhe
+let activeLake = null;
+const LAKE_MAX_CELLS = 9000;                     // Sicherheitsgrenze gegen „die ganze Map flutet"
+
+function cellIndexAt(x, z) {
+  const ix = THREE.MathUtils.clamp(Math.round((x + HALF) / WCELL), 0, SEG);
+  const iz = THREE.MathUtils.clamp(Math.round((z + HALF) / WCELL), 0, SEG);
+  return { ix, iz, i: iz * WGRID + ix };
+}
+
+// --- Wasser-Oberfläche: eine transparente, ebene Mesh über dem Gelände ---
+const waterGeo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+waterGeo.rotateX(-Math.PI / 2);
+waterGeo.setAttribute('aDepth', new THREE.Float32BufferAttribute(new Float32Array(NCELL), 1)); // Tiefe → Farbe
+waterGeo.setAttribute('aCover', new THREE.Float32BufferAttribute(new Float32Array(NCELL), 1)); // 1 = Wasser, 0 = Land
+const waterSurfMat = new THREE.MeshStandardMaterial({
+  color: 0x2f86c5, transparent: true, opacity: 0.86, roughness: 0.08, metalness: 0.0, depthWrite: false,
+});
+waterSurfMat.userData.uTime = { value: 0 };
+// WICHTIG: Die sichtbare Uferlinie entsteht durch die OPAKE Geländeüberdeckung (Tiefen-Test),
+// NICHT durch eine Alpha-Maske auf dem Zellraster → glatte Küste statt Sägezähne. Die ebene
+// Wasserfläche reicht unter die Ufer; aCover blendet nur weit entfernt aus (verdeckt vom Hang).
+// vDepth tönt von flach (türkis) nach tief (blau).
+waterSurfMat.onBeforeCompile = sh => {
+  sh.uniforms.uTime = waterSurfMat.userData.uTime;
+  sh.vertexShader = 'attribute float aDepth;\nattribute float aCover;\nvarying float vDepth;\nvarying float vCover;\nuniform float uTime;\n' +
+    sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n  vDepth = aDepth;\n  vCover = aCover;\n  transformed.y += aCover * sin(uTime * 1.2 + position.x * 0.5 + position.z * 0.4) * 0.025;');
+  sh.fragmentShader = ('varying float vDepth;\nvarying float vCover;\n' + sh.fragmentShader)
+    .replace('#include <color_fragment>',
+      '#include <color_fragment>\n  diffuseColor.rgb = mix(vec3(0.36,0.66,0.78), vec3(0.07,0.30,0.58), clamp(vDepth * 0.45, 0.0, 1.0));')
+    .replace('#include <dithering_fragment>',
+      '#include <dithering_fragment>\n  if (vCover < 0.5) discard;');
+};
+const waterMesh = new THREE.Mesh(waterGeo, waterSurfMat);
+waterMesh.renderOrder = 1;
+waterMesh.visible = false;
+scene.add(waterMesh);
+const waterPos = waterGeo.attributes.position;
+const waterDepthAttr = waterGeo.attributes.aDepth;
+const waterCoverAttr = waterGeo.attributes.aCover;
+
+// --- See per Flood-Fill bis zum Pegel füllen (vom Klickpunkt aus, begrenzt durchs Becken) ---
+const fillStack = new Int32Array(NCELL);
+function floodLake(lake, id) {
+  const lvl = lake.level;
+  const seed = lake.iz * WGRID + lake.ix;
+  if (heights[seed] >= lvl || lakeOf[seed] !== -1) return;   // Pegel unter Klickpunkt / schon belegt
+  // Zellen werden BEIM Auf-den-Stapel-legen markiert → jede Zelle nur einmal, Stapel ≤ NCELL.
+  let sp = 0, filled = 0;
+  lakeOf[seed] = id; water[seed] = lvl - heights[seed]; filled++;
+  fillStack[sp++] = seed;
+  while (sp > 0 && filled < LAKE_MAX_CELLS) {
+    const i = fillStack[--sp];
+    const ix = i % WGRID, iz = (i / WGRID) | 0;
+    let n;
+    if (ix > 0)   { n = i - 1;     if (lakeOf[n] === -1 && heights[n] < lvl) { lakeOf[n] = id; water[n] = lvl - heights[n]; filled++; fillStack[sp++] = n; } }
+    if (ix < SEG) { n = i + 1;     if (lakeOf[n] === -1 && heights[n] < lvl) { lakeOf[n] = id; water[n] = lvl - heights[n]; filled++; fillStack[sp++] = n; } }
+    if (iz > 0)   { n = i - WGRID; if (lakeOf[n] === -1 && heights[n] < lvl) { lakeOf[n] = id; water[n] = lvl - heights[n]; filled++; fillStack[sp++] = n; } }
+    if (iz < SEG) { n = i + WGRID; if (lakeOf[n] === -1 && heights[n] < lvl) { lakeOf[n] = id; water[n] = lvl - heights[n]; filled++; fillStack[sp++] = n; } }
+  }
+}
+
+// Wasser komplett aus den Seen neu berechnen und die (ebene) Oberfläche einmalig setzen.
+// Die Bedeckung wird um 2 Zellen unter die Ufer aufgeweitet; das opake Gelände schneidet die
+// Kante per Tiefen-Test glatt zu → keine Sägezähne.
+const _coverA = new Uint8Array(NCELL);
+const _coverB = new Uint8Array(NCELL);
+const _surf   = new Float32Array(NCELL);
+function rebuildWater() {
+  water.fill(0);
+  lakeOf.fill(-1);
+  for (let k = 0; k < lakes.length; k++) floodLake(lakes[k], k);
+
+  for (let i = 0; i < NCELL; i++) {
+    if (lakeOf[i] >= 0) { _coverA[i] = 1; _surf[i] = heights[i] + water[i]; }   // nass: Oberfläche = Pegel
+    else                { _coverA[i] = 0; _surf[i] = heights[i]; }
+  }
+  // Bedeckung 2× aufweiten (nimmt den Pegel des nassen Nachbarn mit)
+  let src = _coverA, dst = _coverB;
+  for (let pass = 0; pass < 2; pass++) {
+    dst.set(src);
+    for (let iz = 0; iz <= SEG; iz++) {
+      for (let ix = 0; ix <= SEG; ix++) {
+        const i = iz * WGRID + ix;
+        if (src[i]) continue;
+        let lv = -Infinity;
+        if (ix > 0   && src[i - 1])     lv = Math.max(lv, _surf[i - 1]);
+        if (ix < SEG && src[i + 1])     lv = Math.max(lv, _surf[i + 1]);
+        if (iz > 0   && src[i - WGRID]) lv = Math.max(lv, _surf[i - WGRID]);
+        if (iz < SEG && src[i + WGRID]) lv = Math.max(lv, _surf[i + WGRID]);
+        if (lv > -Infinity) { dst[i] = 1; _surf[i] = lv; }
+      }
+    }
+    const tmp = src; src = dst; dst = tmp;
+  }
+
+  for (let i = 0; i < NCELL; i++) {
+    const cov = src[i];
+    waterPos.setY(i, cov ? _surf[i] : heights[i]);
+    waterCoverAttr.array[i] = cov;
+    waterDepthAttr.array[i] = cov ? (_surf[i] - heights[i]) : 0;
+  }
+  waterPos.needsUpdate = true;
+  waterDepthAttr.needsUpdate = true;
+  waterCoverAttr.needsUpdate = true;
+  waterMesh.visible = lakes.length > 0;
+}
+
+function lakeSeedHeight(lake) { return heights[lake.iz * WGRID + lake.ix]; }
+function addLake(ix, iz) {
+  const lake = { ix, iz, level: heights[iz * WGRID + ix] + lakeDepthDefault };
+  lakes.push(lake);
+  activeLake = lake;
+  rebuildWater();
+  return lake;
+}
+function lakeAt(point) {
+  const c = cellIndexAt(point.x, point.z);
+  const id = lakeOf[c.i];
+  return id >= 0 ? lakes[id] : null;
+}
+function removeLakeAt(point) {
+  const lake = lakeAt(point);
+  if (!lake) return false;
+  lakes.splice(lakes.indexOf(lake), 1);
+  if (activeLake === lake) activeLake = lakes[lakes.length - 1] || null;
+  rebuildWater();
+  return true;
+}
+function setActiveLakeDepth(depth) {
+  if (!activeLake) return;
+  activeLake.level = lakeSeedHeight(activeLake) + depth;
+  rebuildWater();
+}
+function activeLakeDepth() { return activeLake ? activeLake.level - lakeSeedHeight(activeLake) : lakeDepthDefault; }
+function clearLakes() { lakes.length = 0; activeLake = null; rebuildWater(); }
 
 /* ============================================================
    Material- & Bau-Helfer
@@ -863,18 +1168,25 @@ function cropClone(key) {
 const placedRoot = new THREE.Group();
 scene.add(placedRoot);
 
+function placedY(group) {
+  return heightAt(group.position.x, group.position.z)
+       + (group.userData.yOffset || 0) + (group.userData.heightOffset || 0);
+}
+
 function addPlaced(group, x, z, opts = {}) {
   group.userData.placed = true;
   group.userData.buildId = opts.buildId || null;
   group.userData.label = opts.label || 'Objekt';
   group.userData.yOffset = opts.yOffset || 0;
+  group.userData.heightOffset = opts.heightOffset || 0;
+  group.userData.locked = opts.locked || false;
   group.userData.kind = opts.kind || 'deko';
   group.position.set(
     THREE.MathUtils.clamp(x, -HALF + 2, HALF - 2),
     0,
     THREE.MathUtils.clamp(z, -HALF + 2, HALF - 2)
   );
-  group.position.y = heightAt(group.position.x, group.position.z) + group.userData.yOffset;
+  group.position.y = placedY(group);
   placedRoot.add(group);
   // Nacht-/Animations-Knoten registrieren
   group.traverse(n => {
@@ -891,17 +1203,19 @@ function addPlaced(group, x, z, opts = {}) {
 }
 
 function removePlaced(group) {
-  if (selected === group) deselect();
+  selection.delete(group);
+  if (selected === group) selected = selection.size ? [...selection][selection.size - 1] : null;
   placedRoot.remove(group);
   const drop = arr => {
     for (let i = arr.length - 1; i >= 0; i--) if (arr[i].root === group) arr.splice(i, 1);
   };
   drop(lampLights); drop(fireEntries); drop(flameEntries); drop(waterEntries);
+  refreshSelectionUI();
 }
 
 function resnapAll() {
   for (const g of placedRoot.children) {
-    g.position.y = heightAt(g.position.x, g.position.z) + (g.userData.yOffset || 0);
+    g.position.y = placedY(g);
   }
 }
 
@@ -973,40 +1287,112 @@ bedPreview.visible = false;
 scene.add(bedPreview);
 
 /* ============================================================
-   Auswahl-Ring & Geister-Vorschau
+   Auswahl-Ringe (Mehrfachauswahl) & Geister-Vorschau
 ============================================================ */
-const selRing = new THREE.Mesh(
-  new THREE.RingGeometry(1, 1.16, 32),
-  new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
-);
-selRing.rotation.x = -Math.PI / 2;
-selRing.visible = false;
-scene.add(selRing);
-
-function select(group) {
-  selected = group;
-  propPanel.style.display = 'block';
-  propName.textContent = (group.userData.kind === 'bed' ? '🟫 ' : '✨ ') + group.userData.label;
-  rotSlider.value = THREE.MathUtils.radToDeg(group.rotation.y) % 360;
-  rotVal.textContent = Math.round(rotSlider.value) + '°';
-  sclSlider.value = group.scale.x;
-  sclVal.textContent = group.scale.x.toFixed(2) + '×';
-  selRing.visible = true;
-  updateSelRing();
+const ringGeo = new THREE.RingGeometry(1, 1.16, 32);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+const lockRingMat = new THREE.MeshBasicMaterial({ color: 0xd68a2e, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
+const ringPool = [];   // wiederverwendbare Ringe
+function getRing(i) {
+  if (!ringPool[i]) {
+    const r = new THREE.Mesh(ringGeo, ringMat);
+    r.rotation.x = -Math.PI / 2;
+    r.visible = false;
+    scene.add(r);
+    ringPool[i] = r;
+  }
+  return ringPool[i];
 }
-function deselect() {
+
+function isLocked(g) { return !!(g && g.userData.locked); }
+
+function clearSelection() {
+  selection.clear();
   selected = null;
-  selRing.visible = false;
-  propPanel.style.display = 'none';
+}
+
+function setSelection(groups) {
+  selection.clear();
+  for (const g of groups) selection.add(g);
+  selected = groups.length ? groups[groups.length - 1] : null;
+  refreshSelectionUI();
+}
+
+function addToSelection(group) {
+  selection.add(group);
+  selected = group;
+  refreshSelectionUI();
+}
+
+function select(group) {            // Einzelauswahl (ersetzt bisherige)
+  setSelection([group]);
+}
+
+function deselect() {
+  clearSelection();
+  refreshSelectionUI();
   hideCropMenu();
 }
-function updateSelRing() {
-  if (!selected) return;
-  const box = new THREE.Box3().setFromObject(selected);
+
+function refreshSelectionUI() {
+  // Ringe
+  ringPool.forEach(r => r.visible = false);
+  let i = 0;
+  for (const g of selection) {
+    const r = getRing(i++);
+    r.material = isLocked(g) ? lockRingMat : ringMat;
+    placeRing(r, g);
+    r.visible = true;
+  }
+  // Panel
+  if (selection.size === 0) {
+    propPanel.style.display = 'none';
+    return;
+  }
+  propPanel.style.display = 'block';
+  const multi = selection.size > 1;
+  document.getElementById('propMulti').style.display = multi ? 'block' : 'none';
+  document.getElementById('propSingle').style.display = multi ? 'none' : 'block';
+  const lockBtn = document.getElementById('lockBtn');
+
+  if (multi) {
+    document.getElementById('propMulti').textContent = selection.size + ' Objekte ausgewählt';
+    propName.textContent = '✨ Auswahl';
+    const allLocked = [...selection].every(isLocked);
+    lockBtn.classList.toggle('on', allLocked);
+    lockBtn.textContent = allLocked ? '🔒 Entsperren' : '🔓 Sperren';
+  } else {
+    const g = selected;
+    propName.textContent = (g.userData.kind === 'bed' ? '🟫 ' : '✨ ') + g.userData.label
+                          + (isLocked(g) ? ' 🔒' : '');
+    rotSlider.value = ((THREE.MathUtils.radToDeg(g.rotation.y) % 360) + 360) % 360;
+    rotVal.textContent = Math.round(rotSlider.value) + '°';
+    sclSlider.value = g.scale.x;
+    sclVal.textContent = g.scale.x.toFixed(2) + '×';
+    hgtSlider.value = g.userData.heightOffset || 0;
+    hgtVal.textContent = (g.userData.heightOffset || 0).toFixed(2);
+    const locked = isLocked(g);
+    lockBtn.classList.toggle('on', locked);
+    lockBtn.textContent = locked ? '🔒 Entsperren' : '🔓 Sperren';
+    // gesperrte Objekte: Regler deaktivieren
+    [rotSlider, sclSlider, hgtSlider].forEach(s => s.disabled = locked);
+  }
+}
+
+function placeRing(r, g) {
+  const box = new THREE.Box3().setFromObject(g);
   const size = box.getSize(new THREE.Vector3());
-  const r = Math.max(size.x, size.z) * 0.55 + 0.3;
-  selRing.scale.setScalar(r);
-  selRing.position.set(selected.position.x, selected.position.y + 0.06, selected.position.z);
+  const rad = Math.max(size.x, size.z) * 0.55 + 0.3;
+  r.scale.setScalar(rad);
+  r.position.set(g.position.x, g.position.y + 0.06, g.position.z);
+}
+
+function updateSelRing() {
+  let i = 0;
+  for (const g of selection) {
+    const r = ringPool[i++];
+    if (r) placeRing(r, g);
+  }
 }
 
 function makeGhost(id) {
@@ -1054,19 +1440,43 @@ function pickPlaced(e) {
 }
 
 let downX = 0, downY = 0;
+let downHitGroup = null;   // beim Pointer-Down getroffenes Objekt (null = ins Leere geklickt)
 
 function onPointerDown(e) {
   if (e.button !== 0) return;
   downX = e.clientX; downY = e.clientY;
+  downHitGroup = null;
   hideCropMenu();
+
+  // Kamera-Modus (Werkzeug 🎥 oder Leertaste gehalten): Objekte werden ignoriert,
+  // OrbitControls darf die Kamera drehen/schwenken – nichts wird versehentlich verschoben.
+  if (mode === 'camera') return;
 
   if (mode === 'select') {
     const g = pickPlaced(e);
     if (g) {
+      downHitGroup = g;
       e.stopImmediatePropagation();   // Kamera nicht drehen
-      select(g);
-      dragging = true;
-      controls.enabled = false;
+      const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+      if (additive) {
+        if (selection.has(g)) { selection.delete(g); if (selected === g) selected = [...selection].pop() || null; refreshSelectionUI(); }
+        else addToSelection(g);
+      } else if (!selection.has(g)) {
+        select(g);
+      } else {
+        selected = g; refreshSelectionUI();
+      }
+      // Ziehen nur, wenn nichts in der Auswahl gesperrt ist
+      const anyLocked = [...selection].some(isLocked);
+      if (!anyLocked) {
+        dragging = true;
+        controls.enabled = false;
+        // Offsets relativ zum geklickten Objekt merken (für Gruppen-Drag)
+        dragOffsets = [];
+        for (const s of selection) {
+          dragOffsets.push({ g: s, dx: s.position.x - g.position.x, dz: s.position.z - g.position.z });
+        }
+      }
     }
     return; // sonst: OrbitControls dreht die Kamera
   }
@@ -1079,9 +1489,10 @@ function onPointerDown(e) {
     const g = buildById(activePaletteId);
     if (g) {
       const yOff = activePaletteId === 'teich' ? -0.04 : 0;
-      addPlaced(g, p.x, p.z, { buildId: activePaletteId, label: nameById(activePaletteId), yOffset: yOff });
+      addPlaced(g, p.x, p.z, { buildId: activePaletteId, label: nameById(activePaletteId), yOffset: yOff, locked: true });
       g.rotation.y = (activePaletteId === 'zaun') ? 0 : Math.random() * Math.PI * 2;
       if (activePaletteId === 'haus' || activePaletteId === 'bank') g.rotation.y = 0;
+      pushUndo(); scheduleSave();
     }
   } else if (mode === 'bed') {
     bedStart = p.clone();
@@ -1091,6 +1502,23 @@ function onPointerDown(e) {
     brushPoint = p;
     controls.enabled = false;
     if (mode === 'paint') paintGround(p);
+  } else if (mode === 'water') {
+    if (waterSub === 'lake') {
+      const existing = lakeAt(p);
+      if (existing) {
+        activeLake = existing;
+        setHint('🌊 See ausgewählt – mit „Wasserhöhe" den Pegel anpassen.');
+      } else {
+        const c = cellIndexAt(p.x, p.z);
+        addLake(c.ix, c.iz);
+        setHint('🌊 See angelegt – mit dem Regler „Wasserhöhe" den Pegel einstellen.');
+      }
+      renderToolOptions();
+      pushUndo(); scheduleSave();
+    } else {   // entfernen
+      if (removeLakeAt(p)) { setHint('🧽 See entfernt.'); pushUndo(); scheduleSave(); }
+      else setHint('Hier ist kein See zum Entfernen.');
+    }
   }
 }
 
@@ -1106,12 +1534,14 @@ function onPointerHover(e) {
 }
 
 function onPointerMove(e) {
-  if (dragging && selected) {
+  if (dragging && dragOffsets) {
     const p = pickTerrain(e);
     if (p) {
-      selected.position.x = THREE.MathUtils.clamp(p.x, -HALF + 2, HALF - 2);
-      selected.position.z = THREE.MathUtils.clamp(p.z, -HALF + 2, HALF - 2);
-      selected.position.y = heightAt(selected.position.x, selected.position.z) + (selected.userData.yOffset || 0);
+      for (const o of dragOffsets) {
+        o.g.position.x = THREE.MathUtils.clamp(p.x + o.dx, -HALF + 2, HALF - 2);
+        o.g.position.z = THREE.MathUtils.clamp(p.z + o.dz, -HALF + 2, HALF - 2);
+        o.g.position.y = placedY(o.g);
+      }
       updateSelRing();
     }
   } else if (brushing) {
@@ -1138,9 +1568,13 @@ function onPointerUp(e) {
 
   if (dragging) {
     dragging = false;
+    dragOffsets = null;
     controls.enabled = true;
-    // Klick (ohne Ziehen) auf ein Beet → Pflanzen-Menü
-    if (moved < 5 && selected && selected.userData.kind === 'bed') {
+    if (moved >= 5) { pushUndo(); scheduleSave(); }
+    // Klick (ohne Ziehen) auf ein Beet → Pflanzen-Menü (auch bei gesperrtem Beet:
+    // die Sperre gilt nur für Position/Größe/Höhe, nicht fürs Anbauen/Ernten)
+    if (moved < 5 && selected && selection.size === 1 &&
+        selected.userData.kind === 'bed') {
       showCropMenu(selected, e.clientX, e.clientY);
     }
     return;
@@ -1150,6 +1584,8 @@ function onPointerUp(e) {
     brushPoint = null;
     controls.enabled = true;
     if (needsResnap) { resnapAll(); updateSelRing(); needsResnap = false; }
+    if (lakes.length && (mode === 'raise' || mode === 'lower' || mode === 'smooth')) rebuildWater();
+    pushUndo(); scheduleSave();
     return;
   }
   if (bedStart) {
@@ -1158,9 +1594,11 @@ function onPointerUp(e) {
       const w = Math.abs(p.x - bedStart.x), d = Math.abs(p.z - bedStart.z);
       if (w > 0.8 && d > 0.8) {
         const bed = createBed((p.x + bedStart.x) / 2, (p.z + bedStart.z) / 2, w, d);
-        setHint('Beet erstellt! Wechsle zu 🖐️ und klicke es an, um etwas anzupflanzen.');
+        bed.userData.locked = true;   // frisch gezogenes Beet gegen versehentliches Verschieben sperren
+        setHint('Beet erstellt! Klicke es an und wähle eine Pflanze. (Position ist gesperrt – über 🔓 entsperren zum Verschieben.)');
         select(bed);
         showCropMenu(bed, e.clientX, e.clientY);
+        pushUndo(); scheduleSave();
       }
     }
     bedStart = null;
@@ -1168,30 +1606,132 @@ function onPointerUp(e) {
     controls.enabled = true;
     return;
   }
-  // Klick ins Leere im Auswahlmodus → abwählen
-  if (mode === 'select' && moved < 5) deselect();
+  // Klick im Auswahlmodus ohne vorheriges Ziehen
+  if (mode === 'select' && moved < 5 && !(e.shiftKey || e.ctrlKey || e.metaKey)) {
+    if (downHitGroup) {
+      // Auf ein (gesperrtes) Objekt geklickt – Auswahl behalten.
+      // Bei einem Beet öffnet der Klick das Pflanzen-/Ernte-Menü (auch wenn gesperrt).
+      if (selected && selection.size === 1 && selected.userData.kind === 'bed') {
+        showCropMenu(selected, e.clientX, e.clientY);
+      }
+    } else {
+      deselect();   // ins Leere geklickt → abwählen
+    }
+  }
 }
 
 /* ============================================================
    Tastatur
 ============================================================ */
+const heldKeys = new Set();
+const PAN_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
+let spaceHeld = false;        // Leertaste gehalten?
+let spacePrevMode = null;     // Werkzeug, das vor dem Leertaste-Kamera-Modus aktiv war
+
+// Kamera horizontal um ihr Ziel drehen (für Q/E im Kamera-Modus)
+function orbitCamera(angle) {
+  const ox = camera.position.x - controls.target.x;
+  const oz = camera.position.z - controls.target.z;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  camera.position.x = controls.target.x + ox * c - oz * s;
+  camera.position.z = controls.target.z + ox * s + oz * c;
+  controls.update();
+}
+
+// Leertaste loslassen → zurück zum vorherigen Werkzeug
+function releaseSpace() {
+  if (!spaceHeld) return;
+  spaceHeld = false;
+  if (spacePrevMode !== null && mode === 'camera') setMode(spacePrevMode);
+  spacePrevMode = null;
+}
+
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
+
+  // Leertaste gedrückt halten → Kamera-Werkzeug 🎥 auswählen (bewegt keine Objekte)
+  if (e.code === 'Space') {
+    e.preventDefault();          // kein Seiten-Scrollen
+    if (!spaceHeld) {
+      spaceHeld = true;
+      if (mode !== 'camera') { spacePrevMode = mode; setMode('camera'); }
+      // einen evtl. laufenden Objekt-Drag sofort beenden
+      if (dragging) { dragging = false; dragOffsets = null; controls.enabled = true; }
+    }
+    return;
+  }
+
   const k = e.key.toLowerCase();
+  const ctrl = e.ctrlKey || e.metaKey;
+
+  // Strg-Kürzel
+  if (ctrl) {
+    if (k === 'z') { e.preventDefault(); undo(); return; }
+    if (k === 'c') { e.preventDefault(); copySelection(); return; }
+    if (k === 'v') { e.preventDefault(); pasteClipboard(); return; }
+    if (k === 'a') { e.preventDefault(); selectAll(); return; }
+  }
+
+  // Kamera-Tasten merken (kontinuierliche Bewegung im animate-Loop)
+  if (PAN_KEYS.has(k)) { heldKeys.add(k); e.preventDefault(); return; }
+
   if (k === 'escape') {
+    if (saveModal.style.display === 'flex') { closeSaveModal(); return; }
     if (mode === 'place') setMode('select');
     deselect();
   }
-  if (selected) {
-    if (k === 'delete' || k === 'backspace') removePlaced(selected);
-    if (k === 'q') { selected.rotation.y += Math.PI / 12; syncProps(); }
-    if (k === 'e') { selected.rotation.y -= Math.PI / 12; syncProps(); }
-    if (k === '+') { selected.scale.multiplyScalar(1.1); syncProps(); updateSelRing(); }
-    if (k === '-') { selected.scale.multiplyScalar(1 / 1.1); syncProps(); updateSelRing(); }
+  if (selection.size) {
+    if (k === 'delete' || k === 'backspace') {
+      for (const g of [...selection]) removePlaced(g);
+      pushUndo(); scheduleSave();
+    }
   }
-  const hot = { '1': 'select', '2': 'place', '3': 'bed', '4': 'raise', '5': 'lower', '6': 'smooth', '7': 'paint' };
+  // Q/E: im Kamera-Modus die Kamera drehen, sonst das ausgewählte Objekt
+  if (k === 'q' || k === 'e') {
+    const dir = k === 'q' ? 1 : -1;
+    if (mode === 'camera') { orbitCamera(dir * 0.13); return; }
+    if (selected && !isLocked(selected) && selection.size === 1) {
+      selected.rotation.y += dir * Math.PI / 12; syncProps(); scheduleSave();
+    }
+    return;
+  }
+  if (selected && !isLocked(selected) && selection.size === 1) {
+    if (k === '+') { selected.scale.multiplyScalar(1.1); syncProps(); updateSelRing(); scheduleSave(); }
+    if (k === '-') { selected.scale.multiplyScalar(1 / 1.1); syncProps(); updateSelRing(); scheduleSave(); }
+  }
+  const hot = { '1': 'select', '2': 'place', '3': 'bed', '4': 'raise', '5': 'lower', '6': 'smooth', '7': 'paint', '8': 'water' };
   if (hot[k]) setMode(hot[k]);
 });
+
+window.addEventListener('keyup', e => {
+  heldKeys.delete(e.key.toLowerCase());
+  if (e.code === 'Space') releaseSpace();
+});
+window.addEventListener('blur', () => { heldKeys.clear(); releaseSpace(); });
+
+// Kamera per Tastatur verschieben (im animate-Loop aufgerufen)
+const panTmp = new THREE.Vector3();
+function updateCameraKeys(dt) {
+  if (!heldKeys.size) return;
+  let fx = 0, fz = 0;
+  if (heldKeys.has('w') || heldKeys.has('arrowup'))    fz -= 1;
+  if (heldKeys.has('s') || heldKeys.has('arrowdown'))  fz += 1;
+  if (heldKeys.has('a') || heldKeys.has('arrowleft'))  fx -= 1;
+  if (heldKeys.has('d') || heldKeys.has('arrowright')) fx += 1;
+  if (!fx && !fz) return;
+  // Blickrichtung auf die Ebene projizieren
+  camera.getWorldDirection(panTmp);
+  panTmp.y = 0;
+  if (panTmp.lengthSq() < 1e-5) panTmp.set(0, 0, -1);
+  panTmp.normalize();
+  const right = new THREE.Vector3(-panTmp.z, 0, panTmp.x);
+  const speed = 26 * dt;
+  const move = new THREE.Vector3()
+    .addScaledVector(panTmp, -fz * speed)
+    .addScaledVector(right, fx * speed);
+  camera.position.add(move);
+  controls.target.add(move);
+}
 
 function syncProps() {
   if (!selected) return;
@@ -1211,25 +1751,30 @@ const rotSlider = document.getElementById('rotSlider');
 const rotVal = document.getElementById('rotVal');
 const sclSlider = document.getElementById('sclSlider');
 const sclVal = document.getElementById('sclVal');
+const hgtSlider = document.getElementById('hgtSlider');
+const hgtVal = document.getElementById('hgtVal');
 const hintBar = document.getElementById('hintBar');
 
 function setHint(t) { hintBar.textContent = t; }
 
 const HINTS = {
-  select: '🖐️ Klicken: auswählen • Ziehen: verschieben • Q/E: drehen • +/−: Größe • Entf: löschen. Beet anklicken = Pflanzen-Menü.',
+  select: '🖐️ Klick: wählen • Shift-Klick: mehrere • Ziehen: bewegen • Q/E: drehen • +/−: Größe • Strg+Z/C/V • Entf: löschen.',
+  camera: '🎥 Kamera-Modus: Ziehen dreht die Kamera, Objekte werden nicht angefasst • Q/E: Kamera drehen • Mausrad: zoomen.',
   place:  '🏗️ Objekt in der Palette wählen, dann auf die Wiese klicken. Esc beendet.',
   bed:    '🥕 Mit gedrückter Maustaste ein Rechteck über den Boden ziehen.',
   raise:  '⛰️ Mit gedrückter Maustaste das Gelände anheben.',
   lower:  '🕳️ Mit gedrückter Maustaste das Gelände absenken.',
   smooth: '〰️ Mit gedrückter Maustaste das Gelände glätten.',
   paint:  '🖌️ Bodentyp wählen und mit gedrückter Maustaste malen.',
+  water:  '💧 In eine Senke klicken legt einen See an • Regler „Wasserhöhe" hebt/senkt den Pegel • „Entfernen" löscht einen See • Leertaste = Kamera.',
 };
 
 function setMode(m) {
   mode = m;
   document.querySelectorAll('.toolBtn[data-mode]').forEach(b =>
     b.classList.toggle('active', b.dataset.mode === m));
-  controls.mouseButtons.LEFT = (m === 'select') ? THREE.MOUSE.ROTATE : -1;
+  controls.mouseButtons.LEFT = (m === 'select' || m === 'camera') ? THREE.MOUSE.ROTATE : -1;
+  renderer.domElement.style.cursor = (m === 'camera') ? 'grab' : '';
   clearGhost();
   bedPreview.visible = false;
   bedStart = null;
@@ -1242,7 +1787,7 @@ document.querySelectorAll('.toolBtn[data-mode]').forEach(b =>
   b.addEventListener('click', () => setMode(b.dataset.mode)));
 
 function renderToolOptions() {
-  if (mode === 'select' || mode === 'bed') {
+  if (mode === 'select' || mode === 'bed' || mode === 'camera') {
     toolOptions.style.display = 'none';
     return;
   }
@@ -1271,16 +1816,45 @@ function renderToolOptions() {
       html += `<button class="chip${k === paintType ? ' active' : ''}" data-paint="${k}">${p.icon} ${p.name}</button>`;
     }
     html += `</div><label>Pinselgröße <span id="brVal">${brushRadius}</span></label>
-             <input type="range" id="brSize" min="1.5" max="14" step="0.5" value="${brushRadius}">`;
+             <input type="range" id="brSize" min="0.5" max="14" step="0.5" value="${brushRadius}">`;
     toolOptions.innerHTML = html;
     toolOptions.querySelectorAll('[data-paint]').forEach(b =>
       b.addEventListener('click', () => { paintType = b.dataset.paint; renderToolOptions(); }));
     wireBrushSlider();
+  } else if (mode === 'water') {
+    let html = '<h3>💧 Wasser</h3><div class="chipRow">'
+      + `<button class="chip${waterSub === 'lake' ? ' active' : ''}" data-water="lake">🌊 See</button>`
+      + `<button class="chip${waterSub === 'remove' ? ' active' : ''}" data-water="remove">🧽 Entfernen</button>`
+      + '</div>';
+    if (waterSub === 'lake') {
+      const depth = activeLakeDepth();
+      html += `<label>Wasserhöhe <span id="wlVal">${depth.toFixed(1)}</span></label>
+               <input type="range" id="wLevel" min="0.2" max="6" step="0.1" value="${depth.toFixed(1)}">
+               <p style="font-size:11px;opacity:.72;line-height:1.4;margin-top:8px;">
+                 In eine <b>Senke klicken</b> legt einen See an. Mit dem Regler den <b>Pegel</b> heben/senken –
+                 das Wasser füllt das Becken bis dorthin. Tipp: vorher mit 🕳️ eine Mulde graben.
+                 Einen bestehenden See anklicken, um ihn weiter anzupassen.</p>`;
+    } else {
+      html += `<p style="font-size:11px;opacity:.72;line-height:1.4;margin-top:8px;">
+                 Auf einen See klicken, um ihn zu entfernen.</p>`;
+    }
+    toolOptions.innerHTML = html;
+    toolOptions.querySelectorAll('[data-water]').forEach(b =>
+      b.addEventListener('click', () => { waterSub = b.dataset.water; renderToolOptions(); }));
+    const wl = document.getElementById('wLevel');
+    if (wl) {
+      wl.addEventListener('input', () => {
+        const v = parseFloat(wl.value);
+        document.getElementById('wlVal').textContent = v.toFixed(1);
+        if (activeLake) setActiveLakeDepth(v); else lakeDepthDefault = v;
+      });
+      wl.addEventListener('change', () => { pushUndo(); scheduleSave(); });
+    }
   } else {
     const titles = { raise: '⛰️ Anheben', lower: '🕳️ Absenken', smooth: '〰️ Glätten' };
     toolOptions.innerHTML = `<h3>${titles[mode]}</h3>
       <label>Pinselgröße <span id="brVal">${brushRadius}</span></label>
-      <input type="range" id="brSize" min="1.5" max="14" step="0.5" value="${brushRadius}">
+      <input type="range" id="brSize" min="0.5" max="14" step="0.5" value="${brushRadius}">
       <label>Stärke <span id="stVal">${brushStrength}</span></label>
       <input type="range" id="brStr" min="0.1" max="1" step="0.05" value="${brushStrength}">`;
     wireBrushSlider();
@@ -1301,39 +1875,135 @@ function wireBrushSlider() {
 
 // Eigenschaften-Panel
 rotSlider.addEventListener('input', () => {
-  if (!selected) return;
+  if (!selected || isLocked(selected)) return;
   selected.rotation.y = THREE.MathUtils.degToRad(parseFloat(rotSlider.value));
   rotVal.textContent = Math.round(rotSlider.value) + '°';
+  scheduleSave();
 });
 sclSlider.addEventListener('input', () => {
-  if (!selected) return;
+  if (!selected || isLocked(selected)) return;
   selected.scale.setScalar(parseFloat(sclSlider.value));
   sclVal.textContent = parseFloat(sclSlider.value).toFixed(2) + '×';
   updateSelRing();
+  scheduleSave();
 });
+hgtSlider.addEventListener('input', () => {
+  if (!selected || isLocked(selected)) return;
+  selected.userData.heightOffset = parseFloat(hgtSlider.value);
+  hgtVal.textContent = selected.userData.heightOffset.toFixed(2);
+  selected.position.y = placedY(selected);
+  updateSelRing();
+  scheduleSave();
+});
+rotSlider.addEventListener('change', pushUndo);
+sclSlider.addEventListener('change', pushUndo);
+hgtSlider.addEventListener('change', pushUndo);
+
+// Sperren / Entsperren (für gesamte Auswahl)
+document.getElementById('lockBtn').addEventListener('click', () => {
+  if (!selection.size) return;
+  const allLocked = [...selection].every(isLocked);
+  for (const g of selection) g.userData.locked = !allLocked;
+  refreshSelectionUI();
+  pushUndo(); scheduleSave();
+});
+
 document.getElementById('delBtn').addEventListener('click', () => {
-  if (selected) removePlaced(selected);
+  if (!selection.size) return;
+  for (const g of [...selection]) removePlaced(g);
+  pushUndo(); scheduleSave();
 });
-document.getElementById('dupBtn').addEventListener('click', () => {
-  if (!selected) return;
-  const src = selected;
-  let copy;
+
+// Ein platziertes Objekt duplizieren (gibt die Kopie zurück, ohne Auswahl zu ändern)
+function duplicateGroup(src, dx = 2, dz = 1) {
+  let copy = null;
   if (src.userData.kind === 'bed') {
-    copy = createBed(src.position.x + src.userData.bed.w + 0.6, src.position.z,
+    copy = createBed(src.position.x + dx, src.position.z + dz,
                      src.userData.bed.w, src.userData.bed.d);
     if (src.userData.bed.crop) plantBed(copy, src.userData.bed.crop);
+    copy.userData.heightOffset = src.userData.heightOffset || 0;
+    copy.position.y = placedY(copy);
   } else if (src.userData.buildId) {
     copy = buildById(src.userData.buildId);
-    addPlaced(copy, src.position.x + 2, src.position.z + 1, {
-      buildId: src.userData.buildId, label: src.userData.label, yOffset: src.userData.yOffset,
+    addPlaced(copy, src.position.x + dx, src.position.z + dz, {
+      buildId: src.userData.buildId, label: src.userData.label,
+      yOffset: src.userData.yOffset, heightOffset: src.userData.heightOffset,
     });
     copy.rotation.copy(src.rotation);
     copy.scale.copy(src.scale);
     const a = popAnims.find(x => x.node === copy);
     if (a) a.target.copy(src.scale);
   }
-  if (copy) select(copy);
+  return copy;
+}
+
+document.getElementById('dupBtn').addEventListener('click', () => {
+  if (!selection.size) return;
+  const copies = [];
+  for (const src of selection) {
+    const c = duplicateGroup(src);
+    if (c) copies.push(c);
+  }
+  if (copies.length) { setSelection(copies); pushUndo(); scheduleSave(); }
 });
+
+/* ============================================================
+   Kopieren / Einfügen
+============================================================ */
+function copySelection() {
+  if (!selection.size) return;
+  clipboard = [...selection].map(g => ({
+    buildId: g.userData.buildId,
+    kind: g.userData.kind,
+    label: g.userData.label,
+    yOffset: g.userData.yOffset || 0,
+    heightOffset: g.userData.heightOffset || 0,
+    rotY: g.rotation.y,
+    scale: g.scale.x,
+    x: g.position.x, z: g.position.z,
+    bedW: g.userData.bed ? g.userData.bed.w : null,
+    bedD: g.userData.bed ? g.userData.bed.d : null,
+    crop: g.userData.bed ? g.userData.bed.crop : null,
+  }));
+  setHint(`📄 ${clipboard.length} Objekt(e) kopiert. Strg+V zum Einfügen.`);
+}
+
+function pasteClipboard() {
+  if (!clipboard.length) return;
+  const copies = [];
+  for (const c of clipboard) {
+    let g = null;
+    if (c.kind === 'bed' && c.bedW) {
+      g = createBed(c.x + 2.5, c.z + 2.5, c.bedW, c.bedD);
+      if (c.crop) plantBed(g, c.crop);
+    } else if (c.buildId) {
+      g = buildById(c.buildId);
+      if (g) addPlaced(g, c.x + 2.5, c.z + 2.5, {
+        buildId: c.buildId, label: c.label, yOffset: c.yOffset, heightOffset: c.heightOffset,
+      });
+    }
+    if (g) {
+      g.rotation.y = c.rotY;
+      g.scale.setScalar(c.scale);
+      g.userData.heightOffset = c.heightOffset;
+      g.position.y = placedY(g);
+      const a = popAnims.find(x => x.node === g);
+      if (a) a.target.setScalar(c.scale);
+      copies.push(g);
+    }
+  }
+  if (copies.length) {
+    setSelection(copies);
+    pushUndo(); scheduleSave();
+    setHint(`📄 ${copies.length} Objekt(e) eingefügt.`);
+  }
+}
+
+function selectAll() {
+  if (!placedRoot.children.length) return;
+  setSelection([...placedRoot.children]);
+  setHint(`Alle ${placedRoot.children.length} Objekte ausgewählt.`);
+}
 
 // Pflanzen-Menü
 const cropMenu = document.getElementById('cropMenu');
@@ -1369,6 +2039,25 @@ document.getElementById('helpBtn').addEventListener('click', () =>
 document.getElementById('helpClose').addEventListener('click', () =>
   document.getElementById('helpModal').style.display = 'none');
 
+// Vollbild (besonders für Tablet / Handy)
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+fullscreenBtn.addEventListener('click', () => {
+  if (!fsElement()) {
+    const el = document.documentElement;
+    (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+  }
+});
+function syncFsBtn() {
+  const on = !!fsElement();
+  fullscreenBtn.classList.toggle('on', on);
+  fullscreenBtn.title = on ? 'Vollbild verlassen' : 'Vollbild ein/aus';
+}
+document.addEventListener('fullscreenchange', syncFsBtn);
+document.addEventListener('webkitfullscreenchange', syncFsBtn);
+
 // Zeit-Steuerung
 const timeSlider = document.getElementById('timeSlider');
 const clockEl = document.getElementById('clock');
@@ -1381,6 +2070,14 @@ document.querySelectorAll('.spdBtn').forEach(b =>
     timeSpeed = parseFloat(b.dataset.speed);
     document.querySelectorAll('.spdBtn').forEach(x => x.classList.toggle('active', x === b));
   }));
+
+// Zeit-Panel ein-/ausklappen
+const timePanel = document.getElementById('timePanel');
+document.getElementById('timeHeader').addEventListener('click', () => {
+  timePanel.classList.toggle('collapsed');
+});
+// Auf kleinen Schirmen standardmäßig eingeklappt starten
+if (innerWidth <= 760) timePanel.classList.add('collapsed');
 
 /* ============================================================
    GLB-Upload
@@ -1409,13 +2106,16 @@ glbInput.addEventListener('change', async () => {
         proto.add(model);
         const name = file.name.replace(/\.glb$/i, '').slice(0, 14) || 'Modell';
         const id = 'custom_' + (customModels.length + 1);
-        customModels.push({ id, name, proto });
-        // Direkt platzieren + in die Palette aufnehmen
-        const inst = proto.clone(true);
-        addPlaced(inst, camera.position.x * 0.3, camera.position.z * 0.3, { buildId: id, label: name });
+        // GLB-Rohdaten für das Speichern aufbewahren
+        const b64 = arrayBufferToBase64(buf);
+        customModels.push({ id, name, proto, data: b64 });
+        // NICHT direkt platzieren: nur in die Palette + Platzier-Modus aktivieren
         activePaletteId = id;
         setMode('place');
-        setHint(`📦 „${name}" geladen! Klicke auf die Wiese, um weitere zu platzieren.`);
+        renderToolOptions();
+        makeGhost(id);
+        setHint(`📦 „${name}" geladen! Klicke auf die Wiese, um es zu platzieren.`);
+        scheduleSave();
       }, err => {
         console.error(err);
         setHint('⚠️ Diese Datei konnte nicht geladen werden (nur .glb mit eingebetteten Texturen).');
@@ -1492,16 +2192,24 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
 
+  // Kamera per Tastatur (WASD / Pfeile)
+  updateCameraKeys(dt);
+
   // Kamera-Ziel innerhalb der Map halten
   controls.target.x = THREE.MathUtils.clamp(controls.target.x, -HALF + 8, HALF - 8);
   controls.target.z = THREE.MathUtils.clamp(controls.target.z, -HALF + 8, HALF - 8);
   controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 26);
   controls.update();
 
-  // Terraform-Strich
-  if (brushing && brushPoint && mode !== 'paint') terraform(brushPoint, mode, dt);
+  // Terraform-Strich (nur die Gelände-Werkzeuge)
+  if (brushing && brushPoint && (mode === 'raise' || mode === 'lower' || mode === 'smooth')) {
+    terraform(brushPoint, mode, dt);
+  }
 
-  // Wasser- & Feuer-Animation
+  // Wasser: nur die Wellen-Zeit weiterdrehen (Oberfläche ist eben, kein CPU-Update nötig)
+  if (waterMesh.visible) waterSurfMat.userData.uTime.value = t;
+
+  // Wasser- & Feuer-Animation (Teich/Brunnen-Deko)
   for (const w of waterEntries) {
     w.m.position.y = w.baseY + Math.sin(t * 1.4 + w.phase) * 0.025;
     w.m.rotation.z += dt * 0.06;
@@ -1522,6 +2230,385 @@ function animate() {
 
   updateDayNight(dt, t);
   renderer.render(scene, camera);
+}
+
+/* ============================================================
+   Speichern / Laden / Rückgängig
+============================================================ */
+const SAVE_KEY = 'veganfarm_save_v1';
+
+function arrayBufferToBase64(buf) {
+  let binary = '';
+  const bytes = new Uint8Array(buf);
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+function base64ToArrayBuffer(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+// --- Welt einsammeln (für Save & Undo) ---
+function collectObjects() {
+  return placedRoot.children.map(g => ({
+    buildId: g.userData.buildId,
+    kind: g.userData.kind,
+    label: g.userData.label,
+    yOffset: g.userData.yOffset || 0,
+    heightOffset: g.userData.heightOffset || 0,
+    locked: !!g.userData.locked,
+    rotY: g.rotation.y,
+    scale: g.scale.x,
+    x: g.position.x, z: g.position.z,
+    bedW: g.userData.bed ? g.userData.bed.w : null,
+    bedD: g.userData.bed ? g.userData.bed.d : null,
+    crop: g.userData.bed ? g.userData.bed.crop : null,
+  }));
+}
+
+function snapshot(includeGround) {
+  const snap = {
+    objects: collectObjects(),
+    heights: Array.from(heights),
+    // Seen werden klein gespeichert (nur Saat-Zelle + Pegel) und beim Laden neu geflutet
+    lakes: lakes.map(l => ({ ix: l.ix, iz: l.iz, level: l.level })),
+    customModels: customModels.map(c => ({ id: c.id, name: c.name, data: c.data })),
+  };
+  if (includeGround) snap.ground = groundCanvas.toDataURL('image/webp', 0.7);
+  return snap;
+}
+
+// --- Welt wiederherstellen ---
+function clearWorld() {
+  for (const g of [...placedRoot.children]) removePlaced(g);
+  clearLakes();
+  deselect();
+}
+
+function rebuildObject(o) {
+  let g = null;
+  if (o.kind === 'bed' && o.bedW) {
+    g = createBed(o.x, o.z, o.bedW, o.bedD);
+    if (o.crop) plantBed(g, o.crop);
+  } else if (o.buildId) {
+    g = buildById(o.buildId);
+    if (g) addPlaced(g, o.x, o.z, {
+      buildId: o.buildId, label: o.label, yOffset: o.yOffset,
+      heightOffset: o.heightOffset, locked: o.locked, noAnim: true,
+    });
+  }
+  if (g) {
+    g.rotation.y = o.rotY;
+    g.scale.setScalar(o.scale);
+    g.userData.heightOffset = o.heightOffset || 0;
+    g.userData.locked = !!o.locked;
+    g.position.y = placedY(g);
+  }
+  return g;
+}
+
+// Custom-GLBs aus Base64 neu parsen, dann Callback
+function ensureCustomModels(list, done) {
+  const missing = list.filter(c => !customModels.find(m => m.id === c.id));
+  if (!missing.length) { done(); return; }
+  let pending = missing.length;
+  for (const c of missing) {
+    try {
+      gltfLoader.parse(base64ToArrayBuffer(c.data), '', gltf => {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const s = 2.5 / Math.max(size.x, size.y, size.z, 0.001);
+        model.scale.setScalar(s);
+        box.setFromObject(model);
+        const center = box.getCenter(new THREE.Vector3());
+        model.position.x -= center.x; model.position.z -= center.z; model.position.y -= box.min.y;
+        model.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        const proto = new THREE.Group(); proto.add(model);
+        customModels.push({ id: c.id, name: c.name, proto, data: c.data });
+        if (--pending === 0) done();
+      }, () => { if (--pending === 0) done(); });
+    } catch (e) { if (--pending === 0) done(); }
+  }
+}
+
+function restoreSnapshot(snap, withGround) {
+  suppressSave = true;
+  ensureCustomModels(snap.customModels || [], () => {
+    clearWorld();
+    // Heightmap
+    if (snap.heights && snap.heights.length === heights.length) {
+      heights.set(snap.heights);
+      applyHeights();
+    }
+    // Seen wiederherstellen (Heightmap ist schon gesetzt → neu fluten)
+    lakes.length = 0;
+    for (const l of (snap.lakes || [])) lakes.push({ ix: l.ix, iz: l.iz, level: l.level });
+    activeLake = lakes[lakes.length - 1] || null;
+    rebuildWater();
+    // Objekte SOFORT wiederherstellen (kein leerer Zwischenzustand)
+    for (const o of snap.objects) rebuildObject(o);
+    resnapAll();
+    renderToolOptions();
+    // Boden-Textur darf asynchron nachladen – Objekte sind schon da
+    if (withGround && snap.ground) {
+      const img = new Image();
+      const done = () => { suppressSave = false; };
+      img.onload = () => { gctx.drawImage(img, 0, 0, CW, CW); groundTex.needsUpdate = true; done(); };
+      img.onerror = done;
+      img.src = snap.ground;
+    } else {
+      suppressSave = false;
+    }
+  });
+}
+
+// --- Auto-Save (debounced) – laufender Stand, wird beim Start geladen ---
+let saveTimer = null;
+function scheduleSave() {
+  if (suppressSave) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 600);
+}
+function saveNow() {
+  try {
+    const snap = snapshot(true);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+  } catch (e) {
+    console.warn('Speichern fehlgeschlagen:', e);
+    setHint('⚠️ Speichern nicht möglich (Speicher voll oder im Vorschau-Modus).');
+  }
+}
+function loadSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+  if (!raw) return false;
+  try {
+    const snap = JSON.parse(raw);
+    restoreSnapshot(snap, true);
+    return true;
+  } catch (e) { console.warn('Laden fehlgeschlagen:', e); return false; }
+}
+
+/* ============================================================
+   Benannte Spielstände (Slots)
+============================================================ */
+const SLOTS_KEY = 'veganfarm_slots_v1';
+
+function readSlots() {
+  try {
+    const raw = localStorage.getItem(SLOTS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+function writeSlots(slots) {
+  try { localStorage.setItem(SLOTS_KEY, JSON.stringify(slots)); return true; }
+  catch (e) {
+    console.warn(e);
+    setHint('⚠️ Spielstand konnte nicht gespeichert werden (Speicher voll?).');
+    return false;
+  }
+}
+function saveToSlot(name, existingId) {
+  const slots = readSlots();
+  const snap = snapshot(true);
+  const now = Date.now();
+  if (existingId) {
+    const s = slots.find(x => x.id === existingId);
+    if (s) { s.data = snap; s.updated = now; s.name = name || s.name; }
+  } else {
+    slots.unshift({ id: 'slot_' + now + '_' + Math.floor(Math.random() * 1e4),
+                    name: name || 'Spielstand', updated: now, data: snap });
+  }
+  if (writeSlots(slots)) {
+    setHint(`💾 Spielstand „${name}" gespeichert.`);
+    renderSlots();
+  }
+}
+function loadSlot(id) {
+  const slots = readSlots();
+  const s = slots.find(x => x.id === id);
+  if (!s) return;
+  restoreSnapshot(s.data, true);
+  scheduleSave();           // wird auch zum laufenden Auto-Stand
+  closeSaveModal();
+  setHint(`📂 Spielstand „${s.name}" geladen.`);
+}
+function deleteSlot(id) {
+  let slots = readSlots();
+  const s = slots.find(x => x.id === id);
+  if (!s) return;
+  if (!confirm(`Spielstand „${s.name}" wirklich löschen?`)) return;
+  slots = slots.filter(x => x.id !== id);
+  writeSlots(slots);
+  renderSlots();
+}
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+const saveModal = document.getElementById('saveModal');
+const slotList = document.getElementById('slotList');
+const saveNameInput = document.getElementById('saveName');
+
+function renderSlots() {
+  const slots = readSlots();
+  if (!slots.length) {
+    slotList.innerHTML = '<div class="slotEmpty">Noch keine Spielstände. Gib oben einen Namen ein und speichere.</div>';
+    return;
+  }
+  slotList.innerHTML = '';
+  for (const s of slots) {
+    const objCount = (s.data && s.data.objects) ? s.data.objects.length : 0;
+    const row = document.createElement('div');
+    row.className = 'slotRow';
+    row.innerHTML = `
+      <div class="slotInfo">
+        <div class="nm"></div>
+        <div class="meta">${fmtDate(s.updated)} · ${objCount} Objekte</div>
+      </div>
+      <button class="slotBtn load">Laden</button>
+      <button class="slotBtn ovr" title="Mit aktuellem Stand überschreiben">Überschr.</button>
+      <button class="slotBtn del">🗑️</button>`;
+    row.querySelector('.nm').textContent = s.name;
+    row.querySelector('.load').addEventListener('click', () => loadSlot(s.id));
+    row.querySelector('.ovr').addEventListener('click', () => saveToSlot(s.name, s.id));
+    row.querySelector('.del').addEventListener('click', () => deleteSlot(s.id));
+    slotList.appendChild(row);
+  }
+}
+function openSaveModal() {
+  saveNameInput.value = '';
+  renderSlots();
+  saveModal.style.display = 'flex';
+  setTimeout(() => saveNameInput.focus(), 50);
+}
+function closeSaveModal() { saveModal.style.display = 'none'; }
+
+document.getElementById('saveNewBtn').addEventListener('click', () => {
+  const name = saveNameInput.value.trim() || 'Spielstand ' + (readSlots().length + 1);
+  saveToSlot(name, null);
+  saveNameInput.value = '';
+});
+saveNameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('saveNewBtn').click();
+});
+document.getElementById('saveModalClose').addEventListener('click', closeSaveModal);
+saveModal.addEventListener('click', e => { if (e.target === saveModal) closeSaveModal(); });
+
+/* --- Spielstand als Datei exportieren / importieren --- */
+function exportSaveFile() {
+  let json;
+  try {
+    json = JSON.stringify({ app: 'veganfarm', version: 1, exported: Date.now(), data: snapshot(true) });
+  } catch (e) {
+    setHint('⚠️ Export fehlgeschlagen (Speicher voll?).');
+    return;
+  }
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  a.href = url;
+  a.download = `vegan-farm-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setHint('⬇️ Spielstand als Datei gespeichert.');
+}
+
+const importInput = document.getElementById('importInput');
+document.getElementById('exportBtn').addEventListener('click', exportSaveFile);
+document.getElementById('importBtn').addEventListener('click', () => importInput.click());
+importInput.addEventListener('change', () => {
+  const file = importInput.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let parsed;
+    try { parsed = JSON.parse(reader.result); }
+    catch (e) { setHint('⚠️ Datei ist kein gültiger Spielstand (JSON-Fehler).'); return; }
+    // Sowohl unser Export-Wrapper als auch ein nackter Snapshot werden akzeptiert
+    const snap = parsed && parsed.data ? parsed.data : parsed;
+    if (!snap || !Array.isArray(snap.objects)) {
+      setHint('⚠️ Datei enthält keinen erkennbaren Spielstand.');
+      return;
+    }
+    restoreSnapshot(snap, true);
+    // Importierten Stand als benannten Spielstand ablegen, damit er erhalten bleibt
+    const baseName = file.name.replace(/\.json$/i, '').slice(0, 40) || 'Importiert';
+    saveToSlot(baseName, null);
+    scheduleSave();
+    closeSaveModal();
+    setHint(`⬆️ „${baseName}" importiert und als Spielstand gespeichert.`);
+  };
+  reader.onerror = () => setHint('⚠️ Datei konnte nicht gelesen werden.');
+  reader.readAsText(file);
+  importInput.value = '';
+});
+
+// --- Undo-Stack (Snapshots ohne Boden-Textur, für Tempo) ---
+const undoStack = [];
+let undoLast = null;
+function pushUndo() {
+  if (suppressSave) return;
+  // den letzten bekannten Zustand auf den Stack legen, dann neuen merken
+  if (undoLast) {
+    undoStack.push(undoLast);
+    if (undoStack.length > 40) undoStack.shift();
+  }
+  undoLast = snapshot(false);
+}
+function undo() {
+  if (!undoStack.length) { setHint('Nichts zum Rückgängigmachen.'); return; }
+  const prev = undoStack.pop();
+  undoLast = prev;
+  restoreSnapshot(prev, false);
+  scheduleSave();
+  setHint('↩️ Rückgängig.');
+}
+
+// --- Buttons ---
+document.getElementById('undoBtn').addEventListener('click', undo);
+document.getElementById('saveBtn').addEventListener('click', openSaveModal);
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('Die Farm auf die Start-Ausstattung zurücksetzen? Deine benannten Spielstände bleiben erhalten.')) return;
+  pushUndo();
+  resetToStartScene();
+  scheduleSave();
+  setHint('🧹 Farm auf Start-Ausstattung zurückgesetzt.');
+});
+window.addEventListener('beforeunload', () => { try { saveNow(); } catch (e) {} });
+
+// Welt komplett leeren und die Start-Szene neu aufbauen
+function resetToStartScene() {
+  suppressSave = true;
+  clearWorld();
+  // Heightmap zurücksetzen
+  heights.fill(0);
+  applyHeights();
+  // Boden-Textur neu zeichnen
+  gctx.fillStyle = '#79b257';
+  gctx.fillRect(0, 0, CW, CW);
+  for (let i = 0; i < 9000; i++) {
+    gctx.fillStyle = ['#71a850', '#82bb5f', '#6da04c', '#8cc46a'][i % 4];
+    gctx.globalAlpha = 0.5;
+    gctx.fillRect(Math.random() * CW, Math.random() * CW, 2 + Math.random() * 3, 2 + Math.random() * 3);
+  }
+  gctx.globalAlpha = 1;
+  groundTex.needsUpdate = true;
+  setupStartScene();
+  suppressSave = false;
 }
 
 /* ============================================================
@@ -1557,7 +2644,15 @@ function setupStartScene() {
   brushRadius = oldR; paintType = oldT;
 }
 
-setupStartScene();
+// Gespeicherten Stand laden – sonst Start-Szene aufbauen
+const hadSave = loadSave();
+if (!hadSave) {
+  suppressSave = true;
+  setupStartScene();
+  suppressSave = false;
+  scheduleSave();
+}
+undoLast = snapshot(false);   // Ausgangszustand für Undo
 setMode('select');
 animate();
 </script>
